@@ -9,6 +9,9 @@ type Props = { list: Course[]; conflictIds?: string[]; fullId?: string; onDetail
 export function Timetable({ list, conflictIds = [], fullId, onDetail, compact = false, blockClass }: Props) {
   const en = useLanguage() === 'en';
   const height = compact ? 40 : 58;
+  // extend the grid past 18:00 when evening meetings exist (tutorials/PHI2001 run to ~21:00)
+  const latestEnd = list.reduce((m, c) => Math.max(m, c.end), 18);
+  const slots = Math.max(9, Math.ceil(latestEnd) - 9 + (latestEnd % 1 ? 1 : 0));
   const pairs = conflicts(list);
   const conflictSet = new Set([...conflictIds, ...pairs.flatMap(pair => pair.map(c => c.id))]);
   return (
@@ -18,8 +21,8 @@ export function Timetable({ list, conflictIds = [], fullId, onDetail, compact = 
           {pairs.map(([a,b]) => <p key={`${a.id}-${b.id}`}><TriangleAlert size={16} aria-hidden="true" />{en ? `Time conflict: ${a.id} and ${b.id}. Open course details or use the course list below to adjust your plan.` : `时间冲突：${a.id} 与 ${b.id}。可打开课程详情或使用下方课程列表调整计划。`}</p>)}
         </div>
         <div className="week-heading"><span><Clock3 size={14} /></span>{dayNames.map((d, i) => <div key={d}><b>{d}</b><span>{14 + i}</span></div>)}</div>
-        <div className="week-body" style={{ height: height * 9 }}>
-          <div className="time-axis">{Array.from({ length: 9 }, (_, i) => <span style={{ height }} key={i}>{9 + i}:00</span>)}</div>
+        <div className="week-body" style={{ height: height * slots }}>
+          <div className="time-axis">{Array.from({ length: slots }, (_, i) => <span style={{ height }} key={i}>{9 + i}:00</span>)}</div>
           {dayNames.map((d, day) => (
             <div className="day-column" key={d} style={{ backgroundSize: `100% ${height}px` }}>
               {list.filter(c => c.days.includes(day)).map((c, i) => {
