@@ -10,9 +10,9 @@ import { useLanguage } from './language';
 import { Timetable } from './timetable';
 
 // Isolated fixtures make the failure repeatable without changing the student's plans.
-const shared = ['ECO3121', 'CSC3170', 'ENG2001A', 'GED2003'];
-const planA = [...shared, 'CSC4130'].map(findCourse);
-const planB = [...shared, 'DMS2030'].map(findCourse);
+// IDs only — courses resolve lazily inside the component so the demo always sees the
+// live adapted catalog (never pre-adaptation legacy objects frozen at module load).
+const sharedIds = ['ECO3121', 'CSC3170', 'ENG2001A', 'GED2003'];
 type Phase = 'ready' | 'registering-a' | 'failed' | 'registering-b' | 'done' | 'choosing-other' | 'registering-other' | 'done-other' | 'registering-priority' | 'done-priority';
 
 export function PlanRegistrationDemo({children,onDetail,priorities}:{children:ReactNode;onDetail:(course:Course)=>void;priorities:string[]}) {
@@ -26,7 +26,10 @@ export function PlanRegistrationDemo({children,onDetail,priorities}:{children:Re
  const usingB=phase==='registering-b'||phase==='done';
  const usingOther=phase==='registering-other'||phase==='done-other';
  const usingPriority=phase==='registering-priority'||phase==='done-priority';
- const registeredFixture=shared.map(findCourse);
+ const shared=sharedIds;
+ const registeredFixture=sharedIds.map(findCourse);
+ const planA=[...sharedIds,'CSC4130'].map(findCourse);
+ const planB=[...sharedIds,'DMS2030'].map(findCourse);
  const priorityCourse=priorities.map(id=>courses.find(c=>c.id===id)).find(c=>{
   if(!c||c.id==='CSC4130'||shared.includes(c.id)||c.seats<=0)return false;
   const check=registrationCheck([c],registeredFixture);
@@ -75,13 +78,13 @@ export function PlanRegistrationDemo({children,onDetail,priorities}:{children:Re
      <h3>{tr('直接注册 Plan B','Register Plan B now')}</h3>
      <p>{tr('Plan B 用 DMS2030 替代 CSC4130。已成功注册的课程会保留，无需重新提交。','Plan B replaces CSC4130 with DMS2030. Successfully registered courses are kept and will not be submitted again.')}</p>
      <div className="plan-demo-steps"><span className="tag">CSC4130</span><ArrowRight size={14}/><span className="tag">DMS2030</span></div>
-     <p>{tr('17 / 18 学分 · 无时间冲突 · 符合先修条件 · 12 个剩余名额','17 / 18 credits · No time conflicts · Prerequisites met · 12 seats available')}</p>
+     <p>{tr(`${planB.reduce((s,c)=>s+c.credits,0)} / 18 学分 · 无时间冲突 · 符合先修条件`,`${planB.reduce((s,c)=>s+c.credits,0)} / 18 credits · No time conflicts · Prerequisites met`)}</p>
      <Button variant="primary" onClick={()=>submit('b')}>{tr('立即注册 Plan B','Register Plan B now')}<ArrowRight size={15}/></Button>
      <div className="plan-demo-priority-option"><h3>{tr('注册最高优先级可选课程','Register the highest-priority eligible course')}</h3>{priorityCourse?<><p>{tr(`按 Plan A 的课程优先级，跳过已注册或不可用课程后，推荐 ${priorityCourse.id} · ${priorityCourse.title}。与已注册课程无冲突，合计 ${14+priorityCourse.credits} 学分。`,`Using Plan A's course priority, the first eligible unregistered course is ${priorityCourse.id} · ${priorityCourse.english}. It fits the registered schedule, for ${14+priorityCourse.credits} credits total.`)}</p><Button variant="default" onClick={submitPriority}>{tr(`注册优先课程 ${priorityCourse.id}`,`Register priority course ${priorityCourse.id}`)}<ArrowRight size={15}/></Button></>:<p>{tr('目前没有符合条件的未注册优先课程。','No eligible unregistered priority course is available.')}</p>}</div>
      <Button variant="default" onClick={()=>setPhase('choosing-other')}>{tr('注册其他课程','Register other courses')}<ArrowRight size={15}/></Button>
     </section>}
     {phase==='choosing-other'&&<section className="plan-demo-fallback"><h3>{tr('选择其他课程','Choose another course')}</h3><p>{tr('以下课程有余位、符合先修条件，且与已注册的 4 门课程没有时间冲突。','These courses have available seats, meet prerequisites, and do not conflict with the four registered courses.')}</p><label>{tr('要注册的课程','Course to register')}<Select value={otherCourse} onChange={v=>setOtherCourse(v)}><option value="CSC4310">CSC4310 · {tr('交互媒体设计','Interactive Media Design')} · {findCourse('CSC4310').credits} {tr('学分','credits')}</option><option value="DDA2081">DDA2081 · {tr('数据分析导论','Introduction to Data Analytics')} · {findCourse('DDA2081').credits} {tr('学分','credits')}</option></Select></label><div className="option-actions"><Button variant="primary" onClick={submitOther}>{tr('注册所选课程','Register selected course')}<ArrowRight size={15}/></Button><Button variant="default" onClick={()=>setPhase('failed')}>{tr('返回恢复方案','Back to recovery options')}</Button></div></section>}
-    {phase==='done'&&<div className="complete-result" role="status"><Check size={24}/><div><h3>{tr('Plan B 注册成功','Plan B registered successfully')}</h3><p>{tr('5 门课程 · 17 学分。4 门已注册课程已保留，DMS2030 新增注册成功。','5 courses · 17 credits. Kept 4 registered courses and successfully registered DMS2030.')}</p></div></div>}
+    {phase==='done'&&<div className="complete-result" role="status"><Check size={24}/><div><h3>{tr('Plan B 注册成功','Plan B registered successfully')}</h3><p>{tr(`5 门课程 · ${planB.reduce((s,c)=>s+c.credits,0)} 学分。4 门已注册课程已保留，DMS2030 新增注册成功。`,`5 courses · ${planB.reduce((s,c)=>s+c.credits,0)} credits. Kept 4 registered courses and successfully registered DMS2030.`)}</p></div></div>}
     {phase==='done-priority'&&priorityCourse&&<div className="complete-result" role="status"><Check size={24}/><div><h3>{tr('优先课程注册成功','Priority course registered successfully')}</h3><p>{tr(`5 门课程 · ${14+priorityCourse.credits} 学分。原有 4 门课程已保留，${priorityCourse.id} 新增注册成功。`,`5 courses · ${14+priorityCourse.credits} credits. Kept the 4 registered courses and added ${priorityCourse.id}.`)}</p></div></div>}
     {phase==='done-other'&&<div className="complete-result" role="status"><Check size={24}/><div><h3>{tr('其他课程注册成功','Other course registered successfully')}</h3><p>{tr(`5 门课程 · ${14+findCourse(otherCourse).credits} 学分。原有 4 门课程已保留，${otherCourse} 新增注册成功。`,`5 courses · ${14+findCourse(otherCourse).credits} credits. Kept the 4 registered courses and added ${otherCourse}.`)}</p></div></div>}
    </section>

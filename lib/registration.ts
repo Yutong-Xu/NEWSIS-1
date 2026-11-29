@@ -30,7 +30,7 @@ export function registrationCheck(target: Course[], registered: Course[]) {
  return {
   additions,
   retained: registered,
-  credits: combined.reduce((sum,c) => sum+c.credits,0),
+  credits: combined.filter(c => c.seats > 0 || existing.has(c.id)).reduce((sum,c) => sum+c.credits,0),
   conflicts: conflicts(combined),
   ineligible: additions.filter(c => !c.eligible || c.program === false),
   full: additions.filter(c => c.seats <= 0),
@@ -67,13 +67,15 @@ export function submitRegistration(target: Course[], opts: EngineOptions): { out
 
   for (const course of target) {
     const out: RegistrationOutcome = { courseId: course.id, status: 'failed' };
-    if (!windowOpen) {
+    if (enrolledIds.has(course.id)) {
+      // already enrolled: a re-submission is a no-op even outside the window —
+      // the course stays registered, it must never flip to 'failed'
+      out.status = 'registered';
+      successful.push(course);
+    } else if (!windowOpen) {
       out.failReason = 'time_window';
       out.failDetailZh = '当前不在注册开放时间内';
       out.failDetailEn = 'Outside the registration window';
-    } else if (enrolledIds.has(course.id)) {
-      out.status = 'registered';
-      successful.push(course);
     } else if (!course.eligible || course.program === false) {
       out.failReason = 'prereq';
       out.failDetailZh = '未满足选课资格（先修/年级/专业）';
@@ -88,7 +90,8 @@ export function submitRegistration(target: Course[], opts: EngineOptions): { out
       out.failDetailEn = `Exceeds the ${creditLimit}-credit limit`;
     } else if (course.seats <= 0) {
       // full: join the waitlist if the queue is not yet saturated (simulated threshold)
-      if ((course.wait ?? 0) < 20) {
+      // waitlist saturates at the section's declared capacity (default 20 when unspecified)
+      if ((course.wait ?? 0) < ((course as Course & { waitlistCapacity?: number }).waitlistCapacity || 20)) {
         out.status = 'waitlist';
         out.waitlistPosition = (course.wait ?? 0) + 1;
         waitlisted.push(course);

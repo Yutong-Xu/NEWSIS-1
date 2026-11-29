@@ -97,4 +97,32 @@ const done = (courseCode) => ({ courseCode, credits: 3, grade: "A", term: "t" })
   assert.equal(dropped.length, 0, "drop removes the course");
 }
 
+// --- P2-5: window closed — already-enrolled courses are no-ops, never flip to failed
+{
+  const { submitRegistration } = await import("../lib/registration.ts");
+  const mk = (id, seats) => ({
+    id, title: id, english: id, instructor: "x", days: [1], start: 14, end: 15.25,
+    seats, capacity: 60, quota: 0, wait: 0, category: "专业选修", workload: "中",
+    demand: "中", tone: "teal", eligible: true, credits: 3,
+  });
+  const enrolled = mk("E2000", 5);
+  const fresh = mk("E2001", 5);
+  const res = submitRegistration([enrolled, fresh], { creditLimit: 18, windowOpen: false, registered: [enrolled] });
+  assert.equal(res.outcomes[0].status, "registered", "enrolled course stays registered outside the window");
+  assert.equal(res.outcomes[1].status, "failed", "new course fails outside the window");
+  assert.equal(res.outcomes[1].failReason, "time_window", "failure is the time window");
+}
+
+// --- P2-21: full additions never count toward the blocking credit total
+{
+  const { registrationCheck } = await import("../lib/registration.ts");
+  const mk = (id, seats, credits) => ({
+    id, title: id, english: id, instructor: "x", days: [2], start: 10, end: 11,
+    seats, capacity: 60, quota: 0, wait: 0, category: "专业选修", workload: "中",
+    demand: "中", tone: "teal", eligible: true, credits,
+  });
+  const check = registrationCheck([mk("F2000", 9, 9), mk("F2001", 0, 9)], []);
+  assert.equal(check.credits, 9, "waitlist-only full course costs zero credits in the pre-check");
+}
+
 console.log("PASS: persona eligibility, seat accounting, client registration engine, swap/drop safety");

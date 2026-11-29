@@ -26,7 +26,10 @@ export interface AppData {
 }
 
 function buildData(persona: Persona, mode: StartMode): AppData {
-  const rawCourses = catalogFor(persona);
+  // Blank-slate mode also blanks academic history: eligibility and degree
+  // progress must reflect a true newcomer, not the template persona.
+  const effective = mode === "fresh" ? { ...persona, completed: [] } : persona;
+  const rawCourses = catalogFor(effective);
   const adapted = rawCourses.map(adaptCourse);
   legacyCourses.splice(0, legacyCourses.length, ...adapted);
   const me = personaAsMe(persona);
@@ -42,7 +45,7 @@ function buildData(persona: Persona, mode: StartMode): AppData {
     term: termState(),
     rawCourses,
     courses: adapted,
-    persona,
+    persona: effective,
     mode,
   };
 }

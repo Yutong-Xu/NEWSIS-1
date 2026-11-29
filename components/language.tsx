@@ -9,9 +9,13 @@ const LanguageContext = createContext<{language:Language;setLanguage:(value:Lang
 const extra: Record<string,string> = {'学业进度':'Degree Progress','学业咨询':'Advising','设置':'Settings','查看课程详情':'View Course Details','选课窗口':'Registration window','学分上限':'Credit limit','年级 / 专业':'Year / Major','加入计划':'Add to Plan','香港中文大学（深圳）校徽':'CUHK-Shenzhen crest'};
 // seed catalog is the complete static source: titles are fixed at module load, unlike the mutable legacy array
 const dictionary = {...english, ...extra, ...Object.fromEntries(SEED_COURSES.map(c=>[c.titleZh,c.titleEn])), ...Object.fromEntries(courses.map(c=>[c.title,c.english]))};
-const phrases = Object.keys(dictionary).sort((a,b)=>b.length-a.length);
+// Fragment keys corrupt arbitrary strings: single characters ('与','高','中') appear inside
+// longer words, and measure words ('个','门') attach English plurals to digits. They stay in
+// the dictionary for exact matches but are excluded from substring replacement.
+const FRAGMENTS = new Set(['与','天','个','门','高','低','中','上午','下午']);
+const phrases = Object.keys(dictionary).filter(k=>!FRAGMENTS.has(k)).sort((a,b)=>b.length-a.length);
 const pattern = new RegExp(phrases.map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
-function translate(text:string){return dictionary[text] ?? text.replace(pattern, match=>dictionary[match]);}
+function translate(text:string){return dictionary[text] ?? text.replace(pattern, match=>dictionary[match]).replace(/(\d+)\s*[个门天]/g,'$1');}
 export function LanguageProvider({children}:{children:ReactNode}){
  // persisted per browser: the interface language is user preference, independent of persona state
  const [language,setLanguage]=useState<Language>(()=>{

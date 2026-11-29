@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 const storageKey='new-sis-walkthrough-v5';
 const steps=[
  {target:'explore-nav',title:['先探索课程','Explore courses'],body:['点击左侧「探索课程」，从这里开始找课。','Click Explore courses in the sidebar to start finding a course.']},
- {target:'course-search',title:['搜索目标课程','Search for a course'],body:['点击搜索框，试着输入 CSC4130；点击屏幕其他位置也能继续。','Click the search box and try CSC4130. You can also click elsewhere to continue.']},
+ {target:'course-search',title:['搜索目标课程','Search for a course'],body:['点击搜索框，试着输入 CSC4130。','Click the search box and try typing CSC4130.']},
  {target:'course-detail',title:['查看课程详情','Check course details'],body:['点击 CSC4130 的「查看课程详情」，确认时间、学分、余位和先修要求。','Open CSC4130 details to review its time, credits, seats, and prerequisites.']},
  {target:'candidate-add',title:['先加入候选','Add to candidates'],body:['点击「加入候选课程」，先把这门课存进候选列表。','Click Add to Candidates to save this course to your candidate list.']},
  {target:'plan-nav',title:['打开选课计划','Open course plans'],body:['点击左侧「我的选课计划」，再决定把候选课程放进哪个计划。','Open My Course Plans to decide which plan should include the candidate.']},
@@ -18,7 +18,8 @@ const steps=[
 ] as const;
 
 type Position={left:number;top:number;side:'top'|'bottom'};
-export function GuidedWalkthrough({run,onNavigate,onAddExampleCandidate,onAddExampleToPlan,onShowCourse,onSearchExample,suppress}:{run:number;onNavigate:(page:string)=>void;onAddExampleCandidate:()=>void;onAddExampleToPlan:()=>void;onShowCourse:()=>void;onSearchExample:()=>void;suppress?:boolean}) {
+export function GuidedWalkthrough({run,onNavigate,onOpenDetail,onAddExampleCandidate,onAddExampleToPlan,onShowCourse,onSearchExample,suppress}:{run:number;onNavigate:(page:string)=>void;onOpenDetail:()=>void;
+ onAddExampleCandidate:()=>void;onAddExampleToPlan:()=>void;onShowCourse:()=>void;onSearchExample:()=>void;suppress?:boolean}) {
  const en=useLanguage()==='en',lang=en?1:0;
  const [active,setActive]=useState(false),[step,setStep]=useState(0);
  const [position,setPosition]=useState<Position|null>(null);
@@ -28,6 +29,7 @@ export function GuidedWalkthrough({run,onNavigate,onAddExampleCandidate,onAddExa
   switch(index){
    case 1: onNavigate('explorer');onSearchExample();break;
    case 2: onShowCourse();break;
+   case 3: onOpenDetail();break;
    case 4: onNavigate('plan');break;
    case 5: onAddExampleCandidate();break;
    case 6: onAddExampleToPlan();onNavigate('plan');break;
@@ -74,7 +76,13 @@ export function GuidedWalkthrough({run,onNavigate,onAddExampleCandidate,onAddExa
   }
   document.addEventListener('click',advance,true);
   function keyAdvance(event:KeyboardEvent){
-   if(event.key==='Enter'||event.key===' '){if((event.target as Element)?.closest?.('.tour-coachmark'))return;event.preventDefault();next()}
+   if(event.key==='Enter'||event.key===' '){
+    const t=event.target as Element|null;
+    if(t?.closest?.('.tour-coachmark'))return;
+    // never steal keys from form controls — the user may be typing in the search box
+    if(t?.closest?.('input,textarea,select,[contenteditable]'))return;
+    event.preventDefault();next()
+   }
    if(event.key==='Escape')finish();
   }
   document.addEventListener('keydown',keyAdvance);

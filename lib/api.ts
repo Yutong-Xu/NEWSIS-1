@@ -45,6 +45,21 @@ export interface ApiMe {
 
 // ---------- static catalog shaping ----------
 
+/** Reserved quotas reserve seats AGAINST students outside the group; members may use them. */
+function quotaApplies(s: CourseSeed["sections"][number], persona: Persona): boolean {
+  const text = (s.reservedForEn ?? "") + " " + (s.reservedForZh ?? "");
+  if (!s.reservedQuota || !text.trim()) return true;
+  const forMajor = text.includes(persona.major);
+  if (forMajor) {
+    const yearMatch = /Year (\d)/.exec(text) ?? /([一二三四])/.exec(text);
+    if (!yearMatch) return false; // quota is for this persona's major — they can use it
+    const yr = yearMatch[1];
+    const cnYear = { "一": 1, "二": 2, "三": 3, "四": 4 }[yr] ?? Number(yr);
+    return persona.year !== cnYear; // same major but different year: quota blocks them
+  }
+  return true; // quota is for another group: deducted from this student's seats
+}
+
 function shapeCourse(c: CourseSeed, persona: Persona): ApiCourse {
   const completed = new Set(persona.completed.map((x) => x.courseCode));
   let eligibility: ApiCourse["eligibility"] = null;
@@ -70,7 +85,7 @@ function shapeCourse(c: CourseSeed, persona: Persona): ApiCourse {
     sections: c.sections.map((s) => ({
       id: `${c.id}-${s.code}`, kind: s.kind, sectionCode: s.code, classNbr: s.classNbr,
       capacity: s.capacity, enrolledCount: s.enrolled,
-      availableSeats: Math.max(0, s.capacity - s.enrolled - (s.reservedQuota ?? 0)),
+      availableSeats: Math.max(0, s.capacity - s.enrolled - (quotaApplies(s, persona) ? (s.reservedQuota ?? 0) : 0)),
       reservedQuota: s.reservedQuota ?? 0,
       reservedForZh: s.reservedForZh ?? null, reservedForEn: s.reservedForEn ?? null,
       waitlistCapacity: s.waitlistCapacity ?? 0, waitlistCount: s.waitlistCount ?? 0,
@@ -140,6 +155,7 @@ export function adaptCourse(c: ApiCourse): Course {
     capacity: lec?.capacity ?? 0,
     quota: lec?.reservedQuota ?? 0,
     wait: lec?.waitlistCount ?? 0,
+    waitlistCapacity: lec?.waitlistCapacity ?? 0,
     category: ({ major_required: "专业必修", major_elective: "专业选修", general_education: "通识教育", free_elective: "自由选修" } as Record<string, string>)[c.category] ?? c.category,
     workload: c.workload,
     demand: c.demand,
@@ -148,10 +164,14 @@ export function adaptCourse(c: ApiCourse): Course {
     credits: c.credits,
     section: lec?.sectionCode ? `Section ${lec.sectionCode}` : undefined,
     target: c.targetZh ?? undefined,
+    targetEn: c.targetEn ?? undefined,
     rating: c.rating ?? undefined,
     reviews: c.reviews ?? undefined,
     _sections: c.sections,
     _eligibility: c.eligibility,
+    descriptionZh: c.descriptionZh,
+    descriptionEn: c.descriptionEn,
+    grading: c.grading,
   } as Course;
 }
 
@@ -194,6 +214,7 @@ export function withSection(base: Course, choice: string | undefined): Course {
     capacity: lec.capacity,
     quota: lec.reservedQuota,
     wait: lec.waitlistCount,
+    waitlistCapacity: lec.waitlistCapacity,
     section: label,
     _tut: tut,
     // the projected course carries ONLY the chosen sections' meetings — per-meeting
