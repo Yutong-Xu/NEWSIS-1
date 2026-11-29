@@ -32,6 +32,8 @@ function Select({
   children: React.ReactNode;
   className?: string;
   'aria-label'?: string;
+  'aria-describedby'?: string;
+  'aria-disabled'?: boolean;
   disabled?: boolean;
 }) {
   // JSX children flatten unevenly: mixing literal options with a .map() produces
@@ -56,6 +58,8 @@ function Select({
     >
       <SelectPrimitive.Trigger
         aria-label={props['aria-label']}
+        aria-describedby={props['aria-describedby']}
+        aria-disabled={props['aria-disabled']}
         className={cn('sis-select-trigger', className)}
       >
         <SelectPrimitive.Value>

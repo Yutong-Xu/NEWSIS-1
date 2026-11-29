@@ -1,13 +1,15 @@
-import { FlatCompat } from '@eslint/eslintrc';
+import nextVitals from 'eslint-config-next/core-web-vitals';
+import nextTs from 'eslint-config-next/typescript';
 
-const compat = new FlatCompat({ baseDirectory: import.meta.dirname });
-
-export default [
-  ...compat.extends('next/core-web-vitals', 'next/typescript'),
+const config = [
+  { ignores: ['.next/**', 'node_modules/**'] },
+  ...nextVitals,
+  ...nextTs,
   {
     rules: {
-      // domain codebase tolerates _: convention for intentionally unused params
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
 ];
+
+export default config;

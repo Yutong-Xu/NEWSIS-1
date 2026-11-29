@@ -1,5 +1,5 @@
 {
-  "name": "my-project",
+  "name": "new-sis",
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@12.3.4",
@@ -8,9 +8,9 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "lint": "next lint",
+    "lint": "eslint .",
     "test": "node --experimental-strip-types tests/registration.test.mts",
-    "verify": "pnpm typecheck && pnpm test && pnpm build",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
     "format": "prettier --write \"components/**/*.{ts,tsx}\" \"lib/**/*.ts\" \"app/**/*.{ts,tsx}\"",
     "knip": "knip"
   },
@@ -40,12 +40,11 @@
     "postcss": "^8.5.33",
     "prettier": "^3.10.1",
     "tailwindcss": "^4.3.3",
-    "typescript": "7.0.2"
+    "typescript": "5.9.3"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
-      "esbuild",
-      "better-sqlite3"
+      "esbuild"
     ]
   }
 }

@@ -73,4 +73,28 @@ const done = (courseCode) => ({ courseCode, credits: 3, grade: "A", term: "t" })
   assert.equal(r6.outcomes[2].failReason, "credit_limit", "third 9-credit course exceeds limit");
 }
 
-console.log("PASS: persona eligibility, seat accounting, client registration engine");
+
+// --- swap safety: full target never loses the original course (P0-8)
+{
+  const { swapCourse, dropCourse } = await import("../lib/registration.ts");
+  const mk = (id, seats) => ({
+    id, title: id, english: id, instructor: "x", days: [1], start: 14, end: 15.25,
+    seats, capacity: 60, quota: 0, wait: 3, category: "专业选修", workload: "中",
+    demand: "中", tone: "teal", eligible: true, credits: 3,
+  });
+  const orig = mk("X1000", 5);
+  const fullTarget = mk("X1000", 0); // same course, full section projection
+  const res = swapCourse([orig], "X1000", fullTarget, { creditLimit: 18, windowOpen: true, registered: [] });
+  assert.equal(res.ok, false, "swap to full section must not report success");
+  if (!res.ok) assert.equal(res.outcome.failReason, "full", "failure explains the target is full");
+
+  const openTarget = mk("X1000", 4);
+  const res2 = swapCourse([orig], "X1000", openTarget, { creditLimit: 18, windowOpen: true, registered: [] });
+  assert.equal(res2.ok, true, "swap to open section succeeds");
+  if (res2.ok) assert.equal(res2.registered.length, 1, "exactly one course after swap");
+
+  const dropped = dropCourse([orig], "X1000");
+  assert.equal(dropped.length, 0, "drop removes the course");
+}
+
+console.log("PASS: persona eligibility, seat accounting, client registration engine, swap/drop safety");

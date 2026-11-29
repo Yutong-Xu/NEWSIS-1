@@ -5,8 +5,7 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'New SIS · 课程注册',
   description: 'New SIS 交互原型：探索课程、规划课表、处理时间冲突并准备备选计划。',
-  generator: 'v0.app',
-  icons: {
+    icons: {
     icon: [
       {
         url: '/icon-light-32x32.png',

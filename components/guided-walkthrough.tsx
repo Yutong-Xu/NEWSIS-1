@@ -25,7 +25,7 @@ export function GuidedWalkthrough({run,onNavigate,onAddExampleCandidate,onAddExa
  const next=()=>{if(step===steps.length-1)finish();else setStep(value=>value+1)};
  const handledClick=useRef<Event|null>(null);
  // auto-trigger: fresh mode only, and only when never seen. Manual replay (run>0) works in any mode.
- useEffect(()=>{let seen=false;try{seen=localStorage.getItem(storageKey)==='done'}catch{}const manual=run>0;const auto=!seen&&(suppress!==true);if(manual||auto){setStep(0);setActive(true)}},[run,suppress]);
+ useEffect(()=>{let seen=false;try{seen=localStorage.getItem(storageKey)==='done'}catch{}const manual=run>0;const auto=!seen&&(suppress!==true);if(!(manual||auto))return;const frame=requestAnimationFrame(()=>{setStep(0);setActive(true)});return ()=>cancelAnimationFrame(frame)},[run,suppress]);
  function finish(){setActive(false);setPosition(null);try{localStorage.setItem(storageKey,'done')}catch{}}
  const current=steps[step];
  useEffect(()=>{

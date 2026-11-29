@@ -12,12 +12,12 @@ import { Select } from '@/components/ui/select';
 type Props = {
  planName:string; plans:Record<string,Course[]>; backups:string[];
  results:RegistrationResults; registered:Course[];
- onCommit:(results:RegistrationResults,successful:Course[],positions?:Record<string,number>)=>void;
+ onCommit:(results:RegistrationResults,successful:Course[],positions?:Record<string,number>,details?:Record<string,{reasonZh:string;reasonEn:string}>)=>void;
  onSelectPlan:(name:string)=>void; onReplace:(from:string,to:string)=>void;
  onDetail:(course:Course)=>void; onExplore:()=>void; onRegistered:()=>void; onEdit:()=>void;
 };
 
-export function RecoveryFlow({planName,plans,backups,results,registered,onCommit,onSelectPlan,onReplace,onDetail,onExplore,onRegistered,onEdit,planIdByName={},creditLimit=18,windowOpen=true,simulatedFullCourse}:Props&{planIdByName?:Record<string,string>;creditLimit?:number;windowOpen?:boolean;simulatedFullCourse?:string}){
+export function RecoveryFlow({planName,plans,backups,results,registered,failDetails={},onCommit,onSelectPlan,onReplace,onDetail,onExplore,onRegistered,onEdit,creditLimit=18,windowOpen=true,simulatedFullCourse}:Props&{failDetails?:Record<string,{reasonZh:string;reasonEn:string}>;creditLimit?:number;windowOpen?:boolean;simulatedFullCourse?:string}){
  const en=useLanguage()==='en';
  const tr=(zh:string,english:string)=>en?english:zh;
  const [busy,setBusy]=useState('');
@@ -30,7 +30,6 @@ export function RecoveryFlow({planName,plans,backups,results,registered,onCommit
  const failed=list.filter(c=>results[c.id]==='failed'||results[c.id]==='waitlist');
  const pending=list.filter(c=>!results[c.id]);
  const complete=list.length>0&&list.every(c=>registeredIds.has(c.id));
- const check=registrationCheck(list,registered);
  const firstFailed=failed[0];
  const backupCheck=firstFailed?evaluateBackups(firstFailed,backups.filter(id=>!registeredIds.has(id)),registered):null;
  const replacement=backupCheck?.pick?.course;
@@ -63,11 +62,13 @@ export function RecoveryFlow({planName,plans,backups,results,registered,onCommit
    const engine=submitRegistration(effectiveTarget,{creditLimit,windowOpen,registered});
    const batch={results:{} as RegistrationResults,successful:engine.successful};
    for(const o of engine.outcomes)batch.results[o.courseId]=o.status==='registered'?'registered':o.status==='waitlist'?'waitlist':'failed';
+   const details:Record<string,{reasonZh:string;reasonEn:string}>={};
+   for(const o of engine.outcomes)if(o.status==='failed'&&(o.failDetailZh||o.failDetailEn))details[o.courseId]={reasonZh:o.failDetailZh??'',reasonEn:o.failDetailEn??''};
    for(const c of newCourses)if(!(c.id in batch.results))batch.results[c.id]=enrolledHas(c)?'registered':'failed';
    function enrolledHas(c:Course){return registered.some(r=>r.id===c.id)}
    const positions:Record<string,number>={};
    for(const o of engine.outcomes)if(o.status==='waitlist'&&o.waitlistPosition)positions[o.courseId]=o.waitlistPosition;
-   onCommit(batch.results,batch.successful,positions);
+   onCommit(batch.results,batch.successful,positions,details);
    if(replaceFrom&&batch.successful.length)onReplace(replaceFrom,batch.successful[0].id);
    if(targetName!==planName)onSelectPlan(targetName);
    setSimulateFull(false);setBusy('');lock.current=false;
@@ -85,9 +86,9 @@ export function RecoveryFlow({planName,plans,backups,results,registered,onCommit
     {busy&&<div className="submit-progress" role="status" aria-label={tr('正在提交注册','Submitting registration')}><span/></div>}
     <ol className="enroll-rows" aria-live="polite">{list.map((c,i)=>{
      const status=results[c.id];const running=!!busy&&!status;
-     return <li key={c.id} className={`enroll-row ${status==='registered'?'ok':status==='failed'?'fail':'pending'}`}><span className="step-icon">{status==='registered'?<Check size={13}/>:status==='failed'?<CircleX size={13}/>:running?<LoaderCircle className="spin" size={13}/>:i+1}</span><div className="enroll-row-main"><Button variant="text" className="course-link" onClick={()=>onDetail(c)}><b>{c.id}</b></Button><span>{title(c)}</span></div><span className="enroll-row-status">{status==='registered'?tr('已注册 · 保留','Registered · Kept'):status==='failed'?tr('失败 · 名额已满','Failed · Full'):status==='waitlist'?tr('候补中','Waitlisted'):running?tr('注册中…','Registering…'):tr('待提交','Ready')}</span></li>
+     return <li key={c.id} className={`enroll-row ${status==='registered'?'ok':status==='failed'?'fail':'pending'}`}><span className="step-icon">{status==='registered'?<Check size={13}/>:status==='failed'?<CircleX size={13}/>:running?<LoaderCircle className="spin" size={13}/>:i+1}</span><div className="enroll-row-main"><Button variant="text" className="course-link" onClick={()=>onDetail(c)}><b>{c.id}</b></Button><span>{title(c)}</span></div><span className="enroll-row-status">{status==='registered'?tr('已注册 · 保留','Registered · Kept'):status==='failed'?tr(`失败 · ${failDetails[c.id]?.reasonZh??'未通过校验'}`,`Failed · ${failDetails[c.id]?.reasonEn??'Check failed'}`):status==='waitlist'?tr('候补中','Waitlisted'):running?tr('注册中…','Registering…'):tr('待提交','Ready')}</span></li>
     })}</ol>
-    {!!failed.length&&<div className="failure-result" role="alert"><CircleX size={24}/><div><h3>{tr('部分课程未注册成功','Some courses were not registered')}</h3><p>{failed.map(c=>c.id).join(', ')} · {tr('无可用名额。已注册课程保留，无需重复提交。','No seats available. Registered courses are kept; do not resubmit them.')}</p></div></div>}
+    {!!failed.length&&<div className="failure-result" role="alert"><CircleX size={24}/><div><h3>{tr('部分课程未注册成功','Some courses were not registered')}</h3>{failed.map(c=><p key={c.id}>{c.id} · {en?(failDetails[c.id]?.reasonEn??tr('无可用名额。','No seats available.')):(failDetails[c.id]?.reasonZh??tr('无可用名额。','No seats available.'))}</p>)}<p>{tr('已注册课程保留，无需重复提交。','Registered courses are kept; do not resubmit them.')}</p></div></div>}
     {complete&&<div className="complete-result" role="status"><Check size={24}/><div><h3>{tr(`${planName} 注册完成`,`${planName} registration complete`)}</h3><p>{tr(`本计划 ${list.length} 门课程已注册。`, `All ${list.length} courses in this plan are registered.`)}</p></div></div>}
     {!!registered.length&&<div className="registration-footer"><p>{tr(`当前已注册 ${registered.length} 门课程、共 ${registered.reduce((n,c)=>n+c.credits,0)} 学分。`,`Currently registered: ${registered.length} courses, ${registered.reduce((n,c)=>n+c.credits,0)} credits in total.`)}</p><Button variant="default" onClick={onRegistered}>{tr('查看已注册课程','View registered courses')}<ArrowRight size={15}/></Button></div>}
    </section>
@@ -102,7 +103,7 @@ export function RecoveryFlow({planName,plans,backups,results,registered,onCommit
      </div></article>
     })}
     <article className="recovery-option"><div className="option-body"><h3>{tr('自行选择其他课程','Choose another course')}</h3><p>{tr('前往探索课程，选择符合条件且有余位的课程。已成功注册的课程会保留。','Explore eligible courses with available seats. Your successful registrations will be kept.')}</p><Button variant="default" disabled={!!busy} onClick={onExplore}>{tr('注册其他课程','Register other courses')}<ArrowRight size={15}/></Button></div></article>
-    {firstFailed&&<article className="recovery-option"><div className="option-body"><h3>{firstFailed.id} · {tr('候补','Waitlist')}<Hint text={tr('候补不是注册成功。释放名额时按候补顺序递补，递补前不占用学分。','Waitlisting is not registration. Seats are filled in queue order when released; waitlisted credits do not count toward your limit.')}/></h3><p>{tr('等待该课程释放名额，其他已注册课程不受影响。','Wait for a seat in this course; other registered courses are unaffected.')}</p><Button variant="default" disabled={!!busy||results[firstFailed.id]==='waitlist'} onClick={()=>onCommit({[firstFailed.id]:'waitlist'},[])}>{results[firstFailed.id]==='waitlist'?tr('已加入候补','Waitlisted'):tr('加入候补','Join waitlist')}</Button></div></article>}
+    {firstFailed&&<article className="recovery-option"><div className="option-body"><h3>{firstFailed.id} · {tr('候补','Waitlist')}<Hint text={tr('候补不是注册成功。释放名额时按候补顺序递补，递补前不占用学分。','Waitlisting is not registration. Seats are filled in queue order when released; waitlisted credits do not count toward your limit.')}/></h3><p>{tr('等待该课程释放名额，其他已注册课程不受影响。','Wait for a seat in this course; other registered courses are unaffected.')}</p><Button variant="default" disabled={!!busy||!windowOpen||results[firstFailed.id]==='waitlist'} onClick={()=>onCommit({[firstFailed.id]:'waitlist'},[],{},{[firstFailed.id]:{reasonZh:'已满，转入候补',reasonEn:'Full — joined waitlist'}})}>{results[firstFailed.id]==='waitlist'?tr('已加入候补','Waitlisted'):tr('加入候补','Join waitlist')}</Button></div></article>}
     {firstFailed&&<article className="recovery-option"><div className="option-body"><h3>{tr('推荐备选课程','Recommended backup course')}</h3>{replacement?<><p>{replacement.id} · {title(replacement)} · {slot(replacement,en)}</p><p>{tr('按备选优先级推荐；符合相同培养类别，与已注册课程无时间冲突。','Recommended by backup priority; matches the requirement category and does not conflict with registered courses.')}</p><Button variant="default" disabled={!!busy||!replacementCheck||replacementCheck.credits>creditLimit||!!results[replacement.id]} onClick={()=>submit(planName,[replacement],true,firstFailed.id)}>{tr(`替换并注册 ${replacement.id}`,`Replace and register ${replacement.id}`)}</Button>{replacementCheck&&replacementCheck.credits>creditLimit&&<p className="conflict-hint">{tr('加入后超过 18 学分上限。','This would exceed 18 credits.')}</p>}</>:<p>{tr('没有符合条件的备选课程。','No eligible backup course is available.')}</p>}<Button variant="text" disabled={!!busy} onClick={onExplore}>{tr('探索其他课程','Explore other courses')}<ArrowRight size={15}/></Button></div></article>}
     </div>
    </section>}

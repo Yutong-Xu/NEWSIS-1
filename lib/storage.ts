@@ -1,13 +1,14 @@
 /**
  * Browser-local persistence for simulated user state.
  *
- * Boundary (authoritative):
- * - Server database: fixed reference data (courses, sections, degree
- *   requirements, accounts) + auth sessions. Read-only for the simulation.
+ * Boundary (authoritative, final static architecture):
+ * - Static modules (lib/seed): fixed reference data — catalog, sections,
+ *   degree requirements, term windows, notifications. There is no server.
  * - localStorage: everything the user "writes" — plans, candidates,
  *   registration results, registered courses. Per-browser demo state,
- *   keyed by student number so demo accounts on one browser stay isolated.
- * - The school system is never written to; authentication is read-only.
+ *   keyed by persona student number so the three personas on one browser
+ *   stay isolated.
+ * - Nothing is written anywhere else; no school-system integration exists.
  */
 
 export interface StoredState {
@@ -17,8 +18,10 @@ export interface StoredState {
   dismissedCandidates?: string[];
   registeredIds: string[];
   results: Record<string, 'registered' | 'failed' | 'waitlist'>;
+  failDetails?: Record<string, { reasonZh: string; reasonEn: string }>;
   waitlistPositions: Record<string, number>;
   sectionChoices?: Record<string, string>; // courseId -> chosen lecture section code (multi-section courses)
+  readNotifications?: string[]; // notification ids the user has opened
   searchHistory?: string[]; // recent actual search terms, deduped, capped
 }
 
@@ -37,8 +40,10 @@ export function loadState(studentNo: string): StoredState | null {
       dismissedCandidates: parsed.dismissedCandidates ?? [],
       registeredIds: parsed.registeredIds ?? [],
       results: parsed.results ?? {},
+      failDetails: parsed.failDetails ?? {},
       waitlistPositions: parsed.waitlistPositions ?? {},
       sectionChoices: parsed.sectionChoices ?? {},
+      readNotifications: Array.isArray(parsed.readNotifications) ? parsed.readNotifications : [],
       searchHistory: Array.isArray(parsed.searchHistory) ? parsed.searchHistory : [],
     };
   } catch {

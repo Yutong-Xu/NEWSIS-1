@@ -1,6 +1,15 @@
 # New SIS 最终项目设计方案
 
 > 基于对真实 sis.cuhk.edu.cn（PeopleSoft Campus Solutions）的全面排查与 P0/P1 修改清单。
+
+> **[架构变更说明 2026-11-29]** 本文档 §1.5、§2–§8 描述的是已废弃的 v2 全栈方案
+> （Prisma/SQLite + API routes + ADFS SSO 后端）。该方案曾完整实现
+> （commit `c73d63f`–`37ed9dd`），后经项目方向评审决定**整体移除后端**
+> （commit `ba0ed7c`），最终交付为纯静态浏览器应用。保留这些章节作为设计
+> 决策的历史记录与「如果未来需要后端，直接恢复此方案」的参考。
+> **当前有效架构以「数据边界(最终定稿 v3)」与「演示模式设计」两节为准。**
+> i18n 实际实现保留三机制共存（regex 词典 + 内联 tr + Localized），§1.4 的
+> messages 目录化方案未实施，属已记录的技术债。
 > 排查日期：2026-11-26，排查账号登录成功，遍历 Class Search / Enrollment / Academic Planning / Class Detail / Enrollment Dates 全部主要模块。
 
 ---

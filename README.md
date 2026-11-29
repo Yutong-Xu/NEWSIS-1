@@ -14,11 +14,11 @@ database server, no login — open it and you are in.
 | **Browser localStorage** | Everything personal: the visitor persona (random per browser), plans, candidates, registration/waitlist/drop results, language preference |
 | **Nothing else** | No server database, no school-system integration of any kind |
 
-- **No login**: each browser gets a random UUID on first visit. The UUID
-  deterministically assigns one of three persona templates (`lib/persona.ts`) —
-  a CSE junior, a CSE freshman, or an SME senior — each with a coherent academic
-  history that drives eligibility checks, so different visitors experience
-  different restriction scenarios.
+- **No login**: on first visit each visitor picks one of three personas (or the
+  guided fresh start) — a CSE junior, a CSE freshman, or an SME senior — each with
+  a coherent academic history under a fixed demo student number (900000001–3) that
+  drives eligibility checks. Switching personas in the profile dialog keeps every
+  persona's progress isolated in the same browser.
 - **Registration is a browser-local simulation** (`lib/registration.ts`
   `submitRegistration`): priority-ordered validation (time window → already
   enrolled → eligibility → time conflict → credit limit → seats), waitlist

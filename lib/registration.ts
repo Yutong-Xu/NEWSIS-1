@@ -1,14 +1,14 @@
 import { conflicts, type Course } from './courses.ts';
 
 export type RegistrationStatus = 'registered' | 'failed' | 'waitlist';
+export type FailureDetail = { reasonZh: string; reasonEn: string };
 export type RegistrationResults = Record<string, RegistrationStatus>;
 
 /**
  * Client-side registration engine — the single source of truth for simulated
  * registration. All write operations (register / waitlist / drop / swap) are
- * browser-local simulations; nothing is written to any school system and the
- * server database stores only read-only reference data (catalog, requirements,
- * accounts) plus auth sessions.
+ * browser-local simulations persisted in localStorage. There is no server:
+ * catalog and requirements are static modules; nothing is written anywhere else.
  */
 
 export type FailReason = 'prereq' | 'year' | 'excluded' | 'full' | 'conflict' | 'credit_limit' | 'time_window' | 'already_enrolled';
@@ -114,12 +114,17 @@ export function dropCourse(registered: Course[], courseId: string): Course[] {
 }
 
 /** Simulated swap: validate target first, only then commit the change. */
-export function swapCourse(registered: Course[], fromId: string, target: Course, opts: EngineOptions): { ok: true; registered: Course[] } | { ok: false; outcome: RegistrationOutcome } {
+export function swapCourse(registered: Course[], fromId: string, target: Course, opts: EngineOptions): { ok: true; registered: Course[]; outcome: RegistrationOutcome } | { ok: false; outcome: RegistrationOutcome } {
   const without = registered.filter(c => c.id !== fromId);
   const probe = submitRegistration([target], { ...opts, registered: without });
   const out = probe.outcomes[0];
-  if (out.status === 'registered' || out.status === 'waitlist') {
-    return { ok: true, registered: out.status === 'registered' ? [...without, target] : without };
+  // P0-8: never lose the original. Only a confirmed registration commits the swap;
+  // waitlist/failure keep the original course in place and report the reason.
+  if (out.status === 'registered') {
+    return { ok: true, registered: [...without, target], outcome: out };
+  }
+  if (out.status === 'waitlist') {
+    return { ok: false, outcome: { ...out, failReason: 'full', failDetailZh: out.failDetailZh ?? '目标班次已满（仅可候补），已保留原课程', failDetailEn: out.failDetailEn ?? 'Target section is full (waitlist only); original course kept' } };
   }
   return { ok: false, outcome: out };
 }
