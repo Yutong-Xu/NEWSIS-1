@@ -42,9 +42,10 @@ while every personal action is persisted in the browser's localStorage.
 
 1. **First visit** — pick one of the three demo personas (CSE junior / CSE
    freshman / SME senior), each with a coherent academic history that drives
-   eligibility checks; or take the guided fresh start. Progress for each persona
-   stays isolated in the same browser, and you can switch personas from the
-   profile dialog in the sidebar footer.
+   eligibility checks; or take the guided fresh start. From the profile dialog
+   in the sidebar footer you can switch between the personas — or a blank-slate
+   fresh start — at any time; every identity's progress stays isolated in the
+   same browser.
 2. **首页概览 (Home)** — registration window countdown, weekly timetable,
    notifications and important updates.
 3. **探索课程 (Explore)** — search/filter the catalog, open a course for
