@@ -14,6 +14,7 @@ import { PlanPicker } from './plan-picker';
 import { UpdateFeed } from './update-feed';
 import { swapCourse, dropCourse as engineDrop, registrationCheck, type RegistrationResults } from '@/lib/registration';
 import { loadState, saveState, clearState } from '@/lib/storage';
+import { stateKeyFor } from '@/lib/api';
 import { withSection, lectureSections, sectionsOfKind } from '@/lib/api';
 import { personaTemplates, saveVisitor, clearVisitor } from '@/lib/persona';
 import { NOTIFICATIONS } from '@/lib/content';
@@ -33,10 +34,11 @@ function projectChoice(c:Course,raw:string|undefined):Course{
 }
 
 export default function NewSIS({data}:{data:import('./app-loader').AppData}){
- const [tourRun,setTourRun]=useState(data.mode==='fresh'&&!loadState(data.me.studentNo)?1:0);
+ const stateKey=stateKeyFor(data.me,data.mode);
+ const [tourRun,setTourRun]=useState(data.mode==='fresh'&&!loadState(stateKey)?1:0);
  const [page,setPage]=useState('home'); const [activeTab,setActive]=useState('Plan A');
  const [plans,setPlans]=useState<Record<string,Plan>>(()=>{
-  const stored=loadState(data.me.studentNo);
+  const stored=loadState(stateKey);
   const source=stored?.plans&&(Object.keys(stored.plans).length>0)?stored.plans:(data.mode==='preset'?data.persona.preset.plans:{});
   const out:Record<string,Plan>={};
   const storedPriorities=stored?.planPriorities??{};
@@ -46,13 +48,13 @@ export default function NewSIS({data}:{data:import('./app-loader').AppData}){
  });
 
  const [registeredCourses,setRegisteredCourses]=useState<Course[]>(()=>{
-  const stored=loadState(data.me.studentNo);
+  const stored=loadState(stateKey);
   const ids=new Set(stored?.registeredIds?.length?stored.registeredIds:(data.mode==='preset'?data.persona.preset.registeredIds:[]));
   // apply stored section choices so registered copies match their projected plan counterparts
   const choices=stored?.sectionChoices??{};
   return courses.filter(c=>ids.has(c.id)).map(c=>projectChoice(c,choices[c.id]));
  });
- const [sectionChoices,setSectionChoices]=useState<Record<string,string>>(()=>loadState(data.me.studentNo)?.sectionChoices??{});
+ const [sectionChoices,setSectionChoices]=useState<Record<string,string>>(()=>loadState(stateKey)?.sectionChoices??{});
  const active=plans[activeTab]?activeTab:(Object.keys(plans)[0]??'Plan A');
  const plan=plans[active];
  // section-aware projection: any chosen lecture section re-times/re-seats the course copy
@@ -67,9 +69,9 @@ export default function NewSIS({data}:{data:import('./app-loader').AppData}){
 
  const en=useLanguage()==='en'; const tr=(zh:string,e:string)=>en?e:zh; const cat=(c:string)=>tr(c,catEn[c]??c);
  const [backups,setBackups]=useState(['CSC4210','CSC4040','CSC4310']);const [pending,setPending]=useState<{course:Course;clash:Course;target:string}|null>(null);
-  const [recent,setRecent]=useState<string[]>(()=>{const stored=loadState(data.me.studentNo);return stored?.searchHistory?.length?stored.searchHistory:['CSC4130','human-computer','machine learning']});const [updateOpen,setUpdateOpen]=useState(false);const [updateKept,setUpdateKept]=useState(false);
- const [candidateIds,setCandidateIds]=useState<string[]>(()=>{const stored=loadState(data.me.studentNo);return stored?.candidates?.length?stored.candidates:(data.mode==='preset'?data.persona.preset.candidates:[])});
- const [dismissedCandidates,setDismissedCandidates]=useState<string[]>(()=>loadState(data.me.studentNo)?.dismissedCandidates??[]);
+  const [recent,setRecent]=useState<string[]>(()=>{const stored=loadState(stateKey);return stored?.searchHistory?.length?stored.searchHistory:['CSC4130','human-computer','machine learning']});const [updateOpen,setUpdateOpen]=useState(false);const [updateKept,setUpdateKept]=useState(false);
+ const [candidateIds,setCandidateIds]=useState<string[]>(()=>{const stored=loadState(stateKey);return stored?.candidates?.length?stored.candidates:(data.mode==='preset'?data.persona.preset.candidates:[])});
+ const [dismissedCandidates,setDismissedCandidates]=useState<string[]>(()=>loadState(stateKey)?.dismissedCandidates??[]);
  const [candidateToRemove,setCandidateToRemove]=useState<Course|null>(null);
  const [planToDelete,setPlanToDelete]=useState<string|null>(null);
  const [planToRename,setPlanToRename]=useState<string|null>(null);
@@ -100,18 +102,18 @@ export default function NewSIS({data}:{data:import('./app-loader').AppData}){
  function saveRecent(q:string){const v=q.trim().slice(0,40);if(v)setRecent(r=>[v,...r.filter(x=>x!==v)].slice(0,6))}
  function moveBackup(id:string,delta:number){setBackups(b=>{const next=[...b],i=next.indexOf(id),j=Math.max(0,Math.min(next.length-1,i+delta));next.splice(i,1);next.splice(j,0,id);return next})}
  function replaceCourse(id:string){const {pick}=evaluateBackups(findCourse(id),backups,list.filter(c=>c.id!==id));if(!pick){setNotice(tr('暂无有效备选课程。','No valid backup course is available.'));return}const to=pick.course.id;setIds(ids=>ids.map(x=>x===id?to:x));setUpdateOpen(false);toast.success(tr(`${to} 已替换 ${id}，其余课程保持不变`,`${to} replaced ${id}. The rest of your schedule is unchanged.`),{action:{label:tr('撤销','Undo'),onClick:()=>setIds(ids=>ids.map(x=>x===to?id:x))}})}const [results,setResults]=useState<RegistrationResults>(()=>{
-  const stored=loadState(data.me.studentNo);
+  const stored=loadState(stateKey);
   if(stored&&Object.keys(stored.results).length)return stored.results;
   if(data.mode==='preset')return Object.fromEntries(data.persona.preset.registeredIds.map(id=>[id,'registered' as const]));
   return {};
  });
- const [wlPositions,setWlPositions]=useState<Record<string,number>>(()=>loadState(data.me.studentNo)?.waitlistPositions??{});const [failDetails,setFailDetails]=useState<Record<string,{reasonZh:string;reasonEn:string}>>(()=>loadState(data.me.studentNo)?.failDetails??{});
- const [mobileNav,setMobileNav]=useState(false);const [readNotifs,setReadNotifs]=useState<string[]>(()=>loadState(data.me.studentNo)?.readNotifications??[]);
+ const [wlPositions,setWlPositions]=useState<Record<string,number>>(()=>loadState(stateKey)?.waitlistPositions??{});const [failDetails,setFailDetails]=useState<Record<string,{reasonZh:string;reasonEn:string}>>(()=>loadState(stateKey)?.failDetails??{});
+ const [mobileNav,setMobileNav]=useState(false);const [readNotifs,setReadNotifs]=useState<string[]>(()=>loadState(stateKey)?.readNotifications??[]);
  const [notifOpen,setNotifOpen]=useState(false);
  const notifCount=NOTIFICATIONS.filter(n=>!readNotifs.includes(n.id)).length;
  function updatePlan(next:Partial<Plan>){setPlans(p=>({...p,[active]:{...p[active],...next,saved:false}}))}
  useEffect(()=>{
-  saveState(data.me.studentNo,{
+  saveState(stateKey,{
    plans:Object.fromEntries(Object.entries(plans).map(([n,p])=>[n,p.ids])),
    planPriorities:Object.fromEntries(Object.entries(plans).map(([n,p])=>[n,p.priorities])),
    candidates:candidateIds,
@@ -291,11 +293,13 @@ const filtered=courses.filter(c=>`${c.id} ${c.title} ${c.english} ${c.instructor
   </div>}{modal==='help'&&<div className="modal-stack">{[['探索课程','集中查看教师、先修条件、名额与评价。'],['构建计划',tr('在探索课程中选择直接加入计划，或先加入候选；遇到冲突时可选替代班次。','Add a course directly to a plan, or save it to Candidates first. If there is a conflict, select an alternative section.')],['设置备选','用优先级告诉系统哪些课程更重要。'],['检查并注册','验证不会预留名额，注册后请查看每门课的结果。']].map(([t,d],i)=><div key={t}><h3>{i+1}. {t}</h3><p>{d}</p></div>)}<Button variant="primary" onClick={()=>setModal('')}>我明白了</Button></div>}{modal==='profile'&&<div className="modal-stack"><h2>{data.me.nameZh}</h2><p>{data.me.major} · Year {data.me.year}<br/>{tr('学号','Student ID')}:{data.me.studentNo}<br/>{tr('学分上限','Credit limit')}:{data.term.creditLimit} {tr('学分','credits')}<br/>{tr('注册时间','Registration opens')}:{new Date(data.term.regOpenAt).toLocaleString("zh-CN")}</p>
  <div className="profile-actions">
   <div className="profile-switch-label">{tr('切换身份','Switch identity')}
-   <Select value={String(data.persona.studentNo)} onChange={v=>{
+   <Select value={data.mode==='fresh'?'fresh':String(data.persona.studentNo)} onChange={v=>{
+    if(v==='fresh'){const cur=personaTemplates().findIndex(p=>p.studentNo===data.persona.studentNo);saveVisitor({mode:'fresh',template:cur>-1?cur:0});window.dispatchEvent(new Event('newsis:visitor-changed'));return}
     const idx=personaTemplates().findIndex(p=>p.studentNo===v);
-    if(idx>-1&&v!==data.persona.studentNo){saveVisitor({mode:'preset',template:idx});window.dispatchEvent(new Event('newsis:visitor-changed'))}
+    if(idx>-1&&(v!==data.persona.studentNo||data.mode==='fresh')){saveVisitor({mode:'preset',template:idx});window.dispatchEvent(new Event('newsis:visitor-changed'))}
    }}>
     {personaTemplates().map(p=><option key={p.studentNo} value={p.studentNo}>{en?p.nameEn:p.nameZh} · {p.major} · {tr(`大${['一','二','三','四'][p.year-1]??p.year}`,`Year ${p.year}`)}</option>)}
+    <option value="fresh">{tr('＋ 全新学生(空白起点)','＋ Fresh student (blank start)')}</option>
    </Select>
   </div>
   <Button variant="default" onClick={()=>setConfirmReset(true)}>{tr('重新开始','Start over')}</Button>

@@ -108,6 +108,15 @@ export function personaAsMe(persona: Persona): ApiMe {
   };
 }
 
+/**
+ * Storage key for per-browser state. Fresh mode namespaces the same persona
+ * template so its blank-slate progress never collides with the preset
+ * persona's progress in the same browser.
+ */
+export function stateKeyFor(me: ApiMe, mode: string): string {
+  return mode === "fresh" ? `${me.studentNo}~fresh` : me.studentNo;
+}
+
 // ---------- adapter: ApiCourse -> legacy Course ----------
 
 export function adaptCourse(c: ApiCourse): Course {
