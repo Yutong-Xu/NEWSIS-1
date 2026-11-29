@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 
 type Props = { list: Course[]; conflictIds?: string[]; fullId?: string; onDetail: (c: Course) => void; compact?: boolean; blockClass?: (c: Course) => string; };
 
-export function Timetable({ list, conflictIds = [], fullId, onDetail, compact = false, blockClass }: Props) {
+export function Timetable({ list, conflictIds = [], fullId, onDetail, compact = false, blockClass, weekStart }: Props & { weekStart?: Date }) {
   const en = useLanguage() === 'en';
   const height = compact ? 40 : 58;
   // extend the grid past 18:00 when evening meetings exist (tutorials/PHI2001 run to ~21:00)
@@ -20,7 +20,7 @@ export function Timetable({ list, conflictIds = [], fullId, onDetail, compact = 
         <div className="schedule-conflict-summary" role="status" aria-atomic="true">
           {pairs.map(([a,b]) => <p key={`${a.id}-${b.id}`}><TriangleAlert size={16} aria-hidden="true" />{en ? `Time conflict: ${a.id} and ${b.id}. Open course details or use the course list below to adjust your plan.` : `时间冲突：${a.id} 与 ${b.id}。可打开课程详情或使用下方课程列表调整计划。`}</p>)}
         </div>
-        <div className="week-heading"><span><Clock3 size={14} /></span>{dayNames.map((d, i) => <div key={d}><b>{d}</b><span>{14 + i}</span></div>)}</div>
+        <div className="week-heading"><span><Clock3 size={14} /></span>{dayNames.map((d, i) => <div key={d}><b>{d}</b><span>{weekStart ? new Date(weekStart.getTime()+i*86400000).getDate() : 14+i}</span></div>)}</div>
         <div className="week-body" style={{ height: height * slots }}>
           <div className="time-axis">{Array.from({ length: slots }, (_, i) => <span style={{ height }} key={i}>{9 + i}:00</span>)}</div>
           {dayNames.map((d, day) => (

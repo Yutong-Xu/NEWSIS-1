@@ -58,7 +58,7 @@ export function RecoveryFlow({planName,plans,backups,results,registered,failDeta
   const simulated=simulateFull&&!fallback?(simulatedFullCourse||'CSC4130'):'';
   timer.current=setTimeout(()=>{
    // simulation: optionally force CSC4130 full for the recovery demo
-   const effectiveTarget=simulated?target.map(c=>c.id===simulated?{...c,seats:0,wait:20}:c):target;
+   const effectiveTarget=simulated?target.map(c=>c.id===simulated?{...c,seats:0}:c):target;
    const engine=submitRegistration(effectiveTarget,{creditLimit,windowOpen,registered});
    const batch={results:{} as RegistrationResults,successful:engine.successful};
    for(const o of engine.outcomes)batch.results[o.courseId]=o.status==='registered'?'registered':o.status==='waitlist'?'waitlist':'failed';

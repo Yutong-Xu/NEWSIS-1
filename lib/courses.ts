@@ -57,4 +57,4 @@ export function evaluateBackups(primary:Course, ranked:string[], rest:Course[]) 
  });
  return { checks, pick: checks.find(c=>c.ok) };
 }
-export function metrics(plan:Plan) {const cs=plannedCourses(plan);return {credits:cs.reduce((n,c)=>n+c.credits,0),conflicts:conflicts(cs).length,preferred:cs.filter(c=>['CSC4130','DDA2081','ECO3121'].includes(c.id)).length,early:cs.filter(c=>c.start<10).length,free:5-new Set(cs.flatMap(c=>c.days)).size,work:cs.reduce((n,c)=>n+(c.workload==='较高'?8:c.workload==='中等'?6:4),0)};}
+export function metrics(plan:Plan) {const cs=plannedCourses(plan);return {credits:cs.reduce((n,c)=>n+c.credits,0),conflicts:conflicts(cs).length,preferred:cs.filter(c=>plan.priorities.slice(0,3).includes(c.id)).length,early:cs.filter(c=>c.start<10).length,free:5-new Set(cs.flatMap(c=>c.days)).size,work:cs.reduce((n,c)=>n+(c.workload==='较高'?8:c.workload==='中等'?6:4),0)};}
