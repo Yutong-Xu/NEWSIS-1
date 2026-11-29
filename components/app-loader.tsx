@@ -29,8 +29,16 @@ function buildData(persona: Persona, mode: StartMode): AppData {
   const rawCourses = catalogFor(persona);
   const adapted = rawCourses.map(adaptCourse);
   legacyCourses.splice(0, legacyCourses.length, ...adapted);
+  const me = personaAsMe(persona);
+  if (mode === "fresh") {
+    // Blank-slate mode: the visitor is a newcomer, not the named persona.
+    // Major/year stay because they drive eligibility; the name does not.
+    me.nameZh = "新学生";
+    me.nameEn = "New Student";
+    me.creditsCompleted = 0;
+  }
   return {
-    me: personaAsMe(persona),
+    me,
     term: termState(),
     rawCourses,
     courses: adapted,

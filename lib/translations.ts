@@ -7,4 +7,5 @@ export const english: Record<string,string> = {
 
 '变更内容':'Changes','保留课程':'Keep course','替换课程':'Replace course','原信息':'Original','课表预览':'Schedule preview','选择下一步':'Choose your next step','注册其他课程':'Register other courses','无需重复提交':'no need to resubmit','课程不可用':'Course unavailable','候补不是注册成功。释放名额时按候补顺序递补，递补前不占用学分。':'Waitlisting is not registration. Seats are filled in queue order when released; waitlisted credits do not count toward your limit.','检查选课规则，不会预留名额。':'Checks registration rules without reserving seats.','验证不会预留名额。':'Validation does not reserve seats.','全部标为已读':'Mark all as read','条未读':' unread','全部已读':'All read','关闭通知':'Close notifications','通知':'Notifications','未读':'Unread','为特定学生群体保留的名额。':'Seats reserved for specific student groups.',
 '王博':'Bo Wang','陈可':'Ke Chen','修读计划':'Degree requirements','教师变更':'Instructor change','名额调整':'Seat change','课程更新':'Course update',
+'新学生':'New Student',
 };

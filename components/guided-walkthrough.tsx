@@ -22,7 +22,19 @@ export function GuidedWalkthrough({run,onNavigate,onAddExampleCandidate,onAddExa
  const en=useLanguage()==='en',lang=en?1:0;
  const [active,setActive]=useState(false),[step,setStep]=useState(0);
  const [position,setPosition]=useState<Position|null>(null);
- const next=()=>{if(step===steps.length-1)finish();else setStep(value=>value+1)};
+ // Per-step orchestration: advancing prepares the app state the NEXT step needs,
+ // so every highlight target actually exists when its step becomes active.
+ const prepare=(index:number)=>{
+  switch(index){
+   case 1: onNavigate('explorer');onSearchExample();break;
+   case 2: onShowCourse();break;
+   case 4: onNavigate('plan');break;
+   case 5: onAddExampleCandidate();break;
+   case 6: onAddExampleToPlan();onNavigate('plan');break;
+   case 7: onNavigate('review');break;
+  }
+ };
+ const next=()=>{if(step===steps.length-1)finish();else{const upcoming=step+1;prepare(upcoming);setStep(upcoming)}};
  const handledClick=useRef<Event|null>(null);
  // auto-trigger: fresh mode only, and only when never seen. Manual replay (run>0) works in any mode.
  useEffect(()=>{let seen=false;try{seen=localStorage.getItem(storageKey)==='done'}catch{}const manual=run>0;const auto=!seen&&(suppress!==true);if(!(manual||auto))return;const frame=requestAnimationFrame(()=>{setStep(0);setActive(true)});return ()=>cancelAnimationFrame(frame)},[run,suppress]);
@@ -55,6 +67,7 @@ export function GuidedWalkthrough({run,onNavigate,onAddExampleCandidate,onAddExa
    const source=event.target;
    if(!(source instanceof Element))return;
    if(source.closest('.tour-coachmark'))return;
+   if(source.closest('.tour-highlight'))return;
    if(handledClick.current===event)return;
    handledClick.current=event;
    event.preventDefault();event.stopPropagation();
