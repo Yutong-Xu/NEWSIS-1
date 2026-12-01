@@ -21,6 +21,10 @@ export function PlanPicker({course,plans,onAdd}:{course:Course;plans:Record<stri
   onChange={target=>{if(target)onAdd(target)}}
  >
   <option value="">{en?'Add to Plan…':'加入计划…'}</option>
-  {Object.keys(plans).map(name=><option key={name} value={name}>{name}</option>)}
+  {Object.entries(plans).map(([name,p])=>(
+   // a plan that already holds the course can't take it again — disable that option but
+   // keep every other plan selectable
+   <option key={name} value={name} disabled={p.ids.includes(course.id)||undefined}>{name}{p.ids.includes(course.id)?(en?' (already added)':'（已加入）'):''}</option>
+  ))}
  </Select></span>;
 }

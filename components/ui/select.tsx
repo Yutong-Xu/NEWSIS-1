@@ -43,11 +43,12 @@ function Select({
     list.flatMap((n) => (Array.isArray(n) ? flat(n) : [n]));
   const nodes = flat(Array.isArray(children) ? children : [children]);
   const items = nodes
-    .filter((n): n is React.ReactElement<{ value?: string; children?: React.ReactNode }> =>
+    .filter((n): n is React.ReactElement<{ value?: string; disabled?: boolean; children?: React.ReactNode }> =>
       n != null && typeof n === 'object' && 'props' in n)
     .map((child) => ({
       value: child.props.value ?? '',
       label: child.props.children,
+      disabled: child.props.disabled ?? false,
     }));
 
   return (
@@ -76,7 +77,7 @@ function Select({
         >
           <SelectPrimitive.Popup className="sis-select-popup">
             {items.map((item) => (
-              <SelectPrimitive.Item key={item.value || '__empty'} value={item.value} className="sis-select-item">
+              <SelectPrimitive.Item key={item.value || '__empty'} value={item.value} disabled={item.disabled || undefined} className="sis-select-item">
                 <SelectPrimitive.ItemIndicator className="sis-select-check">
                   <Check size={12} aria-hidden="true" />
                 </SelectPrimitive.ItemIndicator>
