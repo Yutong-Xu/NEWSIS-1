@@ -26,7 +26,7 @@ const kindLabel = (kind: string, en: boolean) =>
   : (en ? 'Course update' : '课程更新');
 
 function ago(createdAt: string, en: boolean): string {
-  const mins = Math.max(0, Math.round((Date.now() - new Date(createdAt).getTime()) / 60000));
+  const mins = Math.max(1, Math.round((Date.now() - new Date(createdAt).getTime()) / 60000));
   if (mins < 60) return en ? `${mins} min ago` : `${mins} 分钟前`;
   const hours = Math.round(mins / 60);
   if (hours < 24) return en ? `${hours} hours ago` : `${hours} 小时前`;
