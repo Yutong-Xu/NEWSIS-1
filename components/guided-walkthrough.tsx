@@ -33,8 +33,8 @@ export function GuidedWalkthrough({run,onNavigate,tourCourse='CSC4130',onOpenDet
    case 3: onOpenDetail();break;
    case 4: onNavigate('plan');break;
    case 5: onAddExampleCandidate();break;
-   case 6: onAddExampleToPlan();onNavigate('plan');break;
-   case 7: onNavigate('review');break;
+   case 6: onNavigate('plan');break;
+   case 7: onAddExampleToPlan();onNavigate('review');break;
   }
  };
  const next=()=>{if(step===steps.length-1)finish();else{const upcoming=step+1;prepare(upcoming);setStep(upcoming)}};

@@ -46,7 +46,7 @@ export function UpdateFeed({onViewPlan}:{onViewPlan:()=>void}) {
   }, []);
 
   return <section className="card updates-card">
-    <div className="section-head"><h2>{en?'Important updates':'重要更新'} <span className="count-badge">{items.length}</span></h2><span>{en?'Courses and degree requirements':'课程与修读计划动态'}</span></div>
+    <div className="section-head"><h2>{en?'Important updates':'重要更新'} <span className="count-badge" title={en?'Total updates':'全部更新'}>{items.length}</span></h2><span>{en?'Courses and degree requirements':'课程与修读计划动态'}</span></div>
     <div className="update-list">{items.map(n=>{
       const Icon = kindIcon(n.kind);
       const body = en ? n.bodyEn : n.bodyZh;
