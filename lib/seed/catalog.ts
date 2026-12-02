@@ -149,8 +149,8 @@ export const COURSES: CourseSeed[] = [
   },
   {
     id: "MAT3007",
-    titleZh: "数学专题（演示）",
-    titleEn: "Topics in Mathematics (Demo)",
+    titleZh: "数学专题",
+    titleEn: "Topics in Mathematics",
     credits: 3, category: "major_elective",
     instructorZh: "李敏", instructorEn: "Min LI",
     rating: 4.2, reviews: 12, demand: "中", workload: "中等", tone: "sand",

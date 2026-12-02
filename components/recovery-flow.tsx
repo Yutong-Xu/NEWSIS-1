@@ -31,7 +31,7 @@ export function RecoveryFlow({planName,plans,backups,results,registered,failDeta
  const pending=list.filter(c=>!results[c.id]);
  const complete=list.length>0&&list.every(c=>registeredIds.has(c.id));
  const firstFailed=failed[0];
- const backupCheck=firstFailed?evaluateBackups(firstFailed,backups.filter(id=>!registeredIds.has(id)),registered):null;
+ const backupCheck=firstFailed?evaluateBackups(firstFailed,backups.filter(id=>!registeredIds.has(id)&&id!==firstFailed.id),registered):null;
  const replacement=backupCheck?.pick?.course;
  const replacementCheck=replacement?registrationCheck([replacement],registered):null;
  const title=(c:Course)=>en?c.english:c.title;
