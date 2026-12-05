@@ -26,7 +26,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           <span className="university-crest">
             <img src="/cuhk-shenzhen-logo.png" alt={en ? "CUHK-Shenzhen crest" : "香港中文大学（深圳）校徽"} width={348} height={50} />
           </span>
-          <span>New <b>SIS</b><small>{tr("学生信息系统", "Student Information System")}</small></span>
+          <span className="onb-brand-text"><span className="onb-brand-title">New <b>SIS</b></span><small>{tr("学生信息系统", "Student Information System")}</small></span>
         </div>
         <h1>{tr("你想怎样开始？", "How would you like to start?")}</h1>
         <div className="onboarding-options">
