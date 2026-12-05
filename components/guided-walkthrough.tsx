@@ -12,7 +12,7 @@ const steps=[
  {target:'course-detail',title:['查看课程详情','Check course details'],body:['点击 {C} 的「查看课程详情」，确认时间、学分、余位和先修要求。','Open CSC4130 details to review its time, credits, seats, and prerequisites.']},
  {target:'candidate-add',title:['先加入候选','Add to candidates'],body:['点击「加入候选课程」，先把这门课存进候选列表。','Click Add to Candidates to save this course to your candidate list.']},
  {target:'plan-nav',title:['打开选课计划','Open course plans'],body:['点击左侧「我的选课计划」，再决定把候选课程放进哪个计划。','Open My Course Plans to decide which plan should include the candidate.']},
- {target:'candidate-plan-add',title:['加入所选计划','Add to the chosen plan'],body:['选中 Plan A 或 Plan B，再点击候选课程的「加入计划」。','Select Plan A or Plan B, then click Add to Plan on the candidate.']},
+ {target:'candidate-plan-add',title:['加入所选计划','Add to the chosen plan'],body:['先选中一个计划，再点击候选课程的「加入计划」。','Select a plan, then click Add to Plan on the candidate.']},
  {target:'review-plan',title:['检查课表并验证','Review your schedule'],body:['查看课表中的课程、冲突和学分，再点击「注册前检查」。','Review your timetable, conflicts, and credits, then click Pre-registration check.']},
  {target:'continue-registration',title:['前往课程注册','Continue to registration'],body:['检查通过后点击「继续注册」。正式提交前仍可选择注册计划。','After the check passes, click Continue to registration. You can still choose a plan before submission.']},
 ] as const;
