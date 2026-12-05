@@ -198,7 +198,7 @@
 .course-actions,.detail-footer{flex-wrap:wrap}
 .plan-picker{max-width:100%;min-width:135px;color:var(--primary);background:var(--picker-tint);border-color:var(--picker-tint);cursor:pointer}
 
-.plan-demo-toolbar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-7);padding:var(--space-7) var(--space-8);margin-bottom:var(--space-8);background:var(--warning-bg)}
+.plan-demo-toolbar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-7);padding:var(--space-6) var(--space-7);margin-bottom:var(--space-8);background:var(--muted);border:1px solid var(--border);border-left:3px solid var(--primary)}
 .plan-demo-toolbar p,.plan-demo-card>p{font-size:var(--text-sm);color:var(--muted-foreground);margin-top:var(--space-1)}
 .plan-demo-card{padding:var(--space-8);min-width:0}
 .plan-demo-heading,.plan-demo-steps{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-4);margin-bottom:var(--space-7)}
