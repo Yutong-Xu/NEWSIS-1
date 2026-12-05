@@ -102,7 +102,7 @@ const seatSync=(c:Course)=>registeredCourses.some(r=>r.id===c.id)?{...c,seats:Ma
   setDismissedCandidates(ids=>ids.filter(value=>value!==id));
   toast.success(tr(`${id} 已加入候选课程，可在「我的选课计划」中选择计划。`,`${id} added to candidates. Choose a plan in My Course Plans.`));
  }
- function addDirectToPlan(id:string,target:string){setDetail(null);setActive(target);add(id,false,{},target);go('plan')}
+ function addDirectToPlan(id:string,target:string){setDetail(null);setActive(target);add(id,false,{},target)}
  const inAnyPlan=(id:string)=>Object.values(plans).some(p=>p.ids.includes(id));
   const planNameOf=(id:string)=>Object.keys(plans).find(name=>plans[name].ids.includes(id));
   // candidate staging only accepts unplaced courses — hide the action entirely when placed
@@ -407,12 +407,7 @@ function CourseCard({course:c,added,candidateAdded,plans,onDetail,onAddCandidate
   <div className="detail-tags"><span className="tag">{c.category}</span><span className="tag">{c.eligible?'符合条件':'先修未满足'}</span><span className="tag">{c.workload}工作量</span></div>
   {c.eligible&&<p className="counts-inline"><Check size={13} aria-hidden="true"/>{tr(`计入${c.category}`,`Counts toward ${catEn[c.category]}`)}</p>}
   {clash&&!added&&<p className="conflict-hint"><TriangleAlert size={13} aria-hidden="true"/>{tr(`与 ${clash.id} 时间冲突`,`Time Conflict with ${clash.id}`)} · {slot(clash,en)}</p>}
-  <div className="course-actions">
-   <Button variant="default" data-tour={c.id===tourCourse?'course-detail':undefined} onClick={onDetail}>{tr('查看课程详情','View Course Details')}</Button>
-   {added&&<><span className="added-pill" role="status">{tr(`已在 ${activePlan??''} ✓`,`In ${activePlan??''} ✓`)}</span><Button variant="default" onClick={onRemove}>{tr('移除','Remove')}</Button></>}
-   {!added&&inAnyPlan(c.id)&&<span className="added-pill" role="status">{tr(`已在 ${planNameOf(c.id)}`,`In ${planNameOf(c.id)}`)}</span>}
-   {inAnyPlan(c.id)?null:candidateAdded?<span className="added-pill" role="status">{tr('已加入候选 ✓','In Candidates ✓')}</span>:<Button variant="primary" onClick={onAddCandidate}>{tr('加入候选课程','Add to Candidates')}</Button>}
-   <PlanPicker course={c} plans={plans} onAdd={onAddPlan}/>
+  <div className="course-actions">   <Button variant="default" data-tour={c.id===tourCourse?'course-detail':undefined} onClick={onDetail}>{tr('查看课程详情','View Course Details')}</Button>   {added&&<span className="added-pill" role="status">{tr(`已在 ${activePlan??''} ✓`,`In ${activePlan??''} ✓`)}</span>}   {!added&&inAnyPlan(c.id)&&<span className="added-pill" role="status">{tr(`已在 ${planNameOf(c.id)}`,`In ${planNameOf(c.id)}`)}</span>}   {inAnyPlan(c.id)?null:candidateAdded?<span className="added-pill" role="status">{tr('已加入候选 ✓','In Candidates ✓')}</span>:<Button variant="primary" onClick={onAddCandidate}>{tr('加入候选课程','Add to Candidates')}</Button>}   {added&&<Button variant="default" onClick={onRemove}>{tr('移除','Remove')}</Button>}   <PlanPicker course={c} plans={plans} onAdd={onAddPlan}/>
   </div>
  </article></Localized>;
 }
