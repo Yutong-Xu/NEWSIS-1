@@ -20,7 +20,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       <div className="login-card onboarding-card">
         <div className="brand" style={{ pointerEvents: "none" }}>
           <span className="university-crest">
-            <img src="/cuhk-shenzhen-logo.png" alt={en ? "CUHK-Shenzhen crest" : "香港中文大学（深圳）校徽"} width={348} height={50} />
+            <img src="./cuhk-shenzhen-logo.png" alt={en ? "CUHK-Shenzhen crest" : "香港中文大学（深圳）校徽"} width={348} height={50} />
           </span>
           <span className="onb-brand-text"><span className="onb-brand-title">New <b>SIS</b></span><small>{tr("学生信息系统", "Student Information System")}</small></span>
         </div>
