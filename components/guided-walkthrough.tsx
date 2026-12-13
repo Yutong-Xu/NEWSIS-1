@@ -17,13 +17,14 @@ const steps=[
  {target:'continue-registration',title:['前往课程注册','Continue to registration'],body:['检查通过后点击「继续注册」。正式提交前仍可选择注册计划。','After the check passes, click Continue to registration. You can still choose a plan before submission.']},
 ] as const;
 
-type Position={left:number;top:number;side:'top'|'bottom'};
+type Position={left:number;top:number;side:'top'|'bottom'|'right'};
 export function GuidedWalkthrough({run,onNavigate,tourCourse='CSC4130',onOpenDetail,onAddExampleCandidate,onAddExampleToPlan,onShowCourse,onSearchExample,suppress}:{run:number;onNavigate:(page:string)=>void;tourCourse?:string;
  onOpenDetail:()=>void;
  onAddExampleCandidate:()=>void;onAddExampleToPlan:()=>void;onShowCourse:()=>void;onSearchExample:()=>void;suppress?:boolean}) {
  const en=useLanguage()==='en',lang=en?1:0;
  const [active,setActive]=useState(false),[step,setStep]=useState(0);
  const [position,setPosition]=useState<Position|null>(null);
+ const coachmarkRef=useRef<HTMLDivElement>(null);
  // Per-step orchestration: advancing prepares the app state the NEXT step needs,
  // so every highlight target actually exists when its step becomes active.
  const prepare=(index:number)=>{
@@ -45,6 +46,11 @@ export function GuidedWalkthrough({run,onNavigate,tourCourse='CSC4130',onOpenDet
  const current=steps[step];
  const stepText={...current,body:current.body.map(s=>s.replaceAll('{C}',tourCourse).replaceAll('CSC4130',tourCourse))};
  useEffect(()=>{
+  const sidebar=document.querySelector('.sidebar');
+  if(active&&(current.target==='explore-nav'||current.target==='plan-nav'))sidebar?.classList.add('tour-sidebar-open');
+  return ()=>sidebar?.classList.remove('tour-sidebar-open');
+ },[active,current.target]);
+ useEffect(()=>{
   if(!active)return;
   const selector=current.target==='candidate-add'?'[data-slot="dialog-content"] [data-tour="candidate-add"]':`[data-tour="${current.target}"]`;
   let target:HTMLElement|null=null;
@@ -54,10 +60,14 @@ export function GuidedWalkthrough({run,onNavigate,tourCourse='CSC4130',onOpenDet
    if(found!==target){target?.classList.remove('tour-highlight');target=found;target?.classList.add('tour-highlight');if(target)target.scrollIntoView({block:'nearest',behavior:'smooth'});}
    if(!target){setPosition(null);return}
    const rect=target.getBoundingClientRect();
-   const width=Math.min(340,window.innerWidth-24);
-   const left=Math.max(12,Math.min(rect.left,window.innerWidth-width-12));
-   const side=rect.bottom+190<window.innerHeight?'bottom':'top';
-   const top=side==='bottom'?Math.min(rect.bottom+12,window.innerHeight-12):Math.max(12,rect.top-12);
+   const width=coachmarkRef.current?.getBoundingClientRect().width??Math.min(340,window.innerWidth-24);
+   const height=coachmarkRef.current?.getBoundingClientRect().height??190;
+   const sidebarTarget=!!target.closest('.sidebar');
+   const sidebarRight=target.closest('.sidebar')?.getBoundingClientRect().right??0;
+   const canPlaceRight=sidebarTarget&&window.innerWidth>700&&sidebarRight+16+width+12<=window.innerWidth;
+   const side:Position['side']=canPlaceRight?'right':rect.bottom+12+height+12<=window.innerHeight?'bottom':'top';
+   const left=canPlaceRight?sidebarRight+16:Math.max(12,Math.min(rect.left,window.innerWidth-width-12));
+   const top=canPlaceRight?Math.max(12,Math.min(rect.top,window.innerHeight-height-12)):side==='bottom'?rect.bottom+12:Math.max(12,rect.top-12);
    setPosition(old=>old?.left===left&&old.top===top&&old.side===side?old:{left,top,side});
   }
   function schedulePlace(){cancelAnimationFrame(frame);frame=requestAnimationFrame(place)}
@@ -91,7 +101,7 @@ export function GuidedWalkthrough({run,onNavigate,tourCourse='CSC4130',onOpenDet
   return ()=>{cancelAnimationFrame(frame);observer.disconnect();target?.classList.remove('tour-highlight');window.removeEventListener('resize',schedulePlace);window.removeEventListener('scroll',schedulePlace,true);document.removeEventListener('click',advance,true);document.removeEventListener('keydown',keyAdvance)};
  },[active,step,current,onNavigate,onAddExampleCandidate,onAddExampleToPlan,onShowCourse,onSearchExample]);
  if(!active)return null;
- return <div className="tour-coachmark" role="status" aria-live="polite" style={position?{left:position.left,top:position.top,transform:position.side==='top'?'translateY(-100%)':undefined}:{left:12,top:12}}>
+ return <div ref={coachmarkRef} className="tour-coachmark" role="status" aria-live="polite" style={position?{left:position.left,top:position.top,transform:position.side==='top'?'translateY(-100%)':undefined}:{left:12,top:12}}>
   <div className="tour-coachmark-top"><span>{en?'GUIDED WALKTHROUGH':'选课分步引导'} · {step+1}/{steps.length}</span><Button variant="bare" aria-label={en?'Close walkthrough':'关闭引导'} onClick={finish}><X size={18}/></Button></div>
   <h2>{stepText.title[lang]}</h2><p>{stepText.body[lang]}</p>
   <div className="tour-coachmark-bottom"><Button variant="bare" onClick={finish}>{en?'Skip guide':'跳过引导'}<ArrowRight size={14}/></Button><Button variant="primary" onClick={next}>{step===steps.length-1?(en?'Finish':'完成'):(en?'Next':'下一步')}</Button></div>

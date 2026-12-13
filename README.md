@@ -16,6 +16,11 @@ pnpm dev    # http://localhost:3000
 No environment variables, no database setup, no accounts. For a production
 build: `pnpm build && pnpm start`.
 
+The public demo is published at [GitHub Pages](https://yutong-xu.github.io/NEWSIS-1/).
+Pushes to `main` build the static site and update that page through
+`.github/workflows/deploy-pages.yml`. The hosted demo stores plans and
+registration results only in each visitor's browser.
+
 ## Target device
 
 **Desktop browser** (13" laptop and up, Chrome/Edge/Safari). The workspace is a
@@ -61,8 +66,8 @@ while every personal action is persisted in the browser's localStorage.
    swap a course for an alternative section or another course, or drop it.
 7. **学业进度 (Academic progress)** — degree requirement coverage: enrolled,
    planned, and remaining credits per category.
-8. **Language** — the selector in the top bar switches the interface between
-   中文 and English at any time.
+8. **Settings** — the gear icon in the top bar switches between theme colors
+   and changes the interface language between 中文 and English at any time.
 
 The bell icon in the top bar opens notifications about course updates; clicking
 one opens the affected course.
@@ -72,7 +77,7 @@ one opens the affected course.
 | Storage | Content |
 |---|---|
 | **Static modules** (`lib/seed/catalog.ts`, `lib/content.ts`) | Fixed reference data: course catalog, sections, degree requirements, term windows, notifications |
-| **Browser localStorage** | Everything personal: visitor persona, plans, candidates, registration/waitlist/drop results, language preference |
+| **Browser localStorage** | Everything personal: visitor persona, plans, candidates, registration/waitlist/drop results, language and theme preferences |
 | **Nothing else** | No server database, no school-system integration of any kind |
 
 Registration outcomes follow the real system's rules in priority order — time

@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { reconcileCandidates } from '../lib/candidates.ts';
+const plans = { A: {ids:['CSC4130']}, B:{ids:['CSC4130','GED2003']} };
+const state = reconcileCandidates(['ECO3121'], ['CSC4130','ECO3121'], plans);
+assert.deepEqual(state.visible,['CSC4130','GED2003']);
+assert.deepEqual(state.dismissed,['ECO3121']);
+assert.equal(state.ids.filter(id=>id==='CSC4130').length,1);
+const onePlan = reconcileCandidates(state.ids,state.dismissed,{B:plans.B});
+assert.ok(onePlan.visible.includes('CSC4130'));
+const noPlans = reconcileCandidates(onePlan.ids,onePlan.dismissed,{});
+assert.ok(noPlans.visible.includes('CSC4130'));
+assert.ok(!reconcileCandidates(noPlans.ids,['CSC4130'],{}).visible.includes('CSC4130'));
+console.log('PASS: planned courses remain candidates, legacy dismissal is repaired, multiple plans deduplicate, removal preserves candidates');
