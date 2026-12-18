@@ -48,6 +48,9 @@ interface MeetingSeed {
 interface SectionSeed {
   code: string; // "L01" | "T01"
   kind: "LEC" | "TUT";
+  instructorZh?: string;
+  instructorEn?: string;
+  linkedLectureCodes?: string[]; // omitted means the tutorial is available with every LEC
   classNbr: number;
   capacity: number;
   enrolled: number;

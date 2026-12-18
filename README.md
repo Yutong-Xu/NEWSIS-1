@@ -1,90 +1,94 @@
-# New SIS — Interactive Course Registration Prototype
+# New SIS
 
-**CUHK-Shenzhen CSC4130 / CSC3160 Final Project — Undergraduate Team 2**
+**CUHK-Shenzhen · CSC4130 / CSC3160 Final Project · Undergraduate Team 2**
 
-New SIS is a course planning and registration workspace for undergraduates at
-CUHK-Shenzhen. It is a **fully static browser application**: no backend, no
-database server, no login — open it and you are in.
+[Open the live demo](https://yutong-xu.github.io/NEWSIS-1/) · [Try registration recovery](#try-registration-recovery) · [Run locally](#run-locally)
 
-## Access and setup
+New SIS is a bilingual course registration prototype for undergraduates at The Chinese University of Hong Kong, Shenzhen. Students can compare weekly schedules, keep alternative lecture and tutorial combinations, and try a different section when their first choice fills up.
+
+**All registration is simulated.** The demo uses a sample Fall 2026 catalog. It cannot reserve university seats or change academic records. A desktop browser gives the timetable and candidate list the most room.
+
+## Try registration recovery
+
+This is the quickest way to see how New SIS handles a full lecture. The exercise is separate from your saved plans.
+
+1. Open the [demo](https://yutong-xu.github.io/NEWSIS-1/) and choose a student profile. The third-year CSE profile is a good starting point. Use **中文 / English** in the top bar to change languages.
+2. Go to **Registration** and select **Start demo** in the registration recovery panel.
+3. Select **Register Plan A**. Four courses succeed, while **CSC4130 L01** fills up.
+4. Choose **Register CSC4130 L02**. Check that the timetable moves CSC4130 to Tuesday and Thursday, 12:00–13:20, and that the four other registrations remain in place.
+5. Select **Replay demo** to try Plan B, the highest-priority available backup, or a course you choose yourself. **Exit demo** returns to your own workspace.
+
+CSC4130 L02 is a sample section created for this exercise. To explore multiple lectures in the regular catalog, search for **DDA2081**.
+
+## Build and compare schedules
+
+| Workspace | What to try |
+| --- | --- |
+| **Overview** | Review course updates and the active plan’s weekly timetable. Select a class to inspect its details. |
+| **Explore courses** | Search by code, title or instructor. Search within department and instructor filters, select multiple class days, and check seats and eligibility. |
+| **Candidate courses** | Save alternatives without committing to a schedule. Each lecture (LEC) has its own card. Use **Choose TUT** to save one or more tutorials for that lecture. |
+| **My course plans** | Create, copy, rename and compare up to five plans. Hide the candidate sidebar for a wider timetable. Expand **Courses** to manage the plan, or scroll below the timetable to reorder **Course priority**. |
+| **Registration** | Run the pre-registration check, then submit a plan during the simulated registration window. Review any failures or waitlist results before choosing a recovery option. |
+| **Add / Drop** | Inspect registered courses, change a lecture section or drop a course. |
+| **Degree Progress** | Review completed, enrolled and planned credits against the sample degree requirements. |
+
+### One lecture, two possible tutorials
+
+On the **DDA2081 L02** candidate card, select **Choose TUT**, save **T01** and **T02**, then use **Add to Plan** to put T01 in Plan A and T02 in Plan B. Both tutorials remain on the candidate card. Each plan uses only its own selection, so you can compare the two evenings without rebuilding the rest of the week.
+
+Adding a course to a plan also saves it to Candidates. Removing it from one plan keeps it available for other plans. Updating a plan does not change an existing registration.
+
+## What the prototype stores
+
+- **Student profiles.** Try a first-year CSE student, third-year CSE student or fourth-year SME student to see how academic history changes eligibility. A fresh start is also available. Switch profiles from the sidebar footer.
+- **Local progress.** Plans, candidates and simulated results are stored per profile in the browser’s local storage. They do not sync across devices or between the live site and localhost. Clearing site data removes them.
+- **Preferences.** Use the gear icon to choose a theme and control the sidebar help card and weekly preview.
+- **Sample data.** The [catalog](lib/seed/catalog.ts) defines meeting times, seat counts, term dates and the 18-credit limit. The regular registration window follows the device clock. The scripted recovery demo works independently of that window.
+- **Upload previews.** **Upload course list** under Explore courses and **Upload academic records** under Degree Progress describe future PDF and academic record imports. Both buttons only open explanations. They do not read files, transmit documents or modify data.
+
+## Run locally
+
+Use Node.js 24 and pnpm. The repository specifies pnpm 12.3.4 in [package.json](package.json). No university account, database or API credentials are required.
 
 ```sh
-pnpm install
-pnpm dev    # http://localhost:3000
+git clone https://github.com/Yutong-Xu/NEWSIS-1.git
+cd NEWSIS-1
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-No environment variables, no database setup, no accounts. For a production
-build: `pnpm build && pnpm start`.
+Open [localhost:3000](http://localhost:3000/) or the URL printed by Next.js. If PowerShell cannot find pnpm, install it with `npm install --global pnpm@12.3.4` and reopen the terminal.
 
-The public demo is published at [GitHub Pages](https://yutong-xu.github.io/NEWSIS-1/).
-Pushes to `main` build the static site and update that page through
-`.github/workflows/deploy-pages.yml`. The hosted demo stores plans and
-registration results only in each visitor's browser.
+### Checks and builds
 
-## Target device
+| Command | Purpose |
+| --- | --- |
+| `pnpm typecheck` | Check TypeScript across the application. |
+| `pnpm test` | Test eligibility, seat accounting, registration, alternative lectures, swaps, drops and candidate combinations. |
+| `pnpm verify` | Run the type check, tests and a production build. |
+| `pnpm build` followed by `pnpm start` | Run the production build locally. |
 
-**Desktop browser** (13" laptop and up, Chrome/Edge/Safari). The workspace is a
-multi-panel planning environment — timetable, candidate list, and plan grid are
-meant to be visible side by side — so a desktop viewport is the intended device.
-The layout adapts down to tablet widths for basic browsing, but the full
-planning experience assumes a desktop-class screen.
+To generate a standalone static site in PowerShell, run the following in the project directory.
 
-## Context of use
+```powershell
+$env:STATIC_EXPORT = "1"
+pnpm exec next build
+Remove-Item Env:STATIC_EXPORT
+pnpm run export:serve
+```
 
-Target users are CUHK-Shenzhen undergraduates preparing for course registration:
-before the registration window they explore the catalog, assemble and compare
-alternative plans; when the window opens they validate, submit, and recover from
-full or conflicting courses; afterwards they add/drop and check degree progress.
-A visitor should be able to complete the whole journey — explore courses → build
-and refine plans → validate → register → recover from failures → swap/drop —
-end to end.
+## Implementation and deployment
 
-Because a real deployment cannot write to university systems, all enrollment
-actions are a **browser-local simulation**: catalog data is fixed seed data,
-while every personal action is persisted in the browser's localStorage.
+New SIS uses Next.js 16, React 19, TypeScript, Tailwind CSS 4 and Base UI. The browser runs the registration rules against a static catalog.
 
-## Operating instructions
+| Source | Responsibility |
+| --- | --- |
+| [Workspace](components/new-sis.tsx) and [timetable](components/timetable.tsx) | Navigation, plan state, calendar rendering and course actions |
+| [Catalog adapter](lib/api.ts) and [candidate variants](lib/candidate-variants.ts) | Project a selected lecture and tutorial into meetings and keep alternatives separate |
+| [Registration engine](lib/registration.ts) | Check enrollment, conflicts, eligibility, credits, seats and waitlist outcomes |
+| [Recovery flow](components/recovery-flow.tsx) and [scripted demo](components/plan-registration-demo.tsx) | Handle a student’s simulated results and provide a repeatable classroom exercise |
+| [Storage](lib/storage.ts) and [profiles](lib/persona.ts) | Persist browser-local progress and supply student backgrounds |
 
-1. **First visit** — pick one of the three demo personas (CSE junior / CSE
-   freshman / SME senior), each with a coherent academic history that drives
-   eligibility checks; or take the guided fresh start. From the profile dialog
-   in the sidebar footer you can switch between the personas — or a blank-slate
-   fresh start — at any time; every identity's progress stays isolated in the
-   same browser.
-2. **首页概览 (Home)** — registration window countdown, weekly timetable,
-   notifications and important updates.
-3. **探索课程 (Explore)** — search/filter the catalog, open a course for
-   sections and details, add it to candidates or directly into a plan.
-4. **我的选课计划 (Plans)** — build up to three plans, reorder priorities with
-   drag-and-drop, manage backups, compare plans side by side.
-5. **课程注册 (Registration)** — validate a plan (credit limit, eligibility,
-   conflicts), submit it, and when a course fails use the recovery panel:
-   switch to another plan, register the top-priority alternative, or pick any
-   other course. The yellow demo card on this page walks through the failure
-   recovery flow with a preset scenario.
-6. **加选 / 退选 (Add / Drop)** — review registered and waitlisted courses,
-   swap a course for an alternative section or another course, or drop it.
-7. **学业进度 (Academic progress)** — degree requirement coverage: enrolled,
-   planned, and remaining credits per category.
-8. **Settings** — the gear icon in the top bar switches between theme colors
-   and changes the interface language between 中文 and English at any time.
+Pushes to `main` trigger the [GitHub Pages workflow](.github/workflows/deploy-pages.yml). It installs locked dependencies, runs checks, builds the static export and deploys `out/`. The Pages build uses the `/NEWSIS-1` base path in [next.config.mjs](next.config.mjs). If you fork the repository under a different name, update that path and the demo links.
 
-The bell icon in the top bar opens notifications about course updates; clicking
-one opens the affected course.
-
-## Data boundary
-
-| Storage | Content |
-|---|---|
-| **Static modules** (`lib/seed/catalog.ts`, `lib/content.ts`) | Fixed reference data: course catalog, sections, degree requirements, term windows, notifications |
-| **Browser localStorage** | Everything personal: visitor persona, plans, candidates, registration/waitlist/drop results, language and theme preferences |
-| **Nothing else** | No server database, no school-system integration of any kind |
-
-Registration outcomes follow the real system's rules in priority order — time
-window → already enrolled → eligibility → time conflict → credit limit → seats —
-and a full course joins the waitlist instead of failing outright.
-
-## Stack
-
-Next.js 16 + React 19 + TypeScript, Tailwind CSS 4, base-ui/react primitives.
-`pnpm verify` runs typecheck, engine domain tests, and a production build.
+[View deployment runs](https://github.com/Yutong-Xu/NEWSIS-1/actions/workflows/deploy-pages.yml)

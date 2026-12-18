@@ -3,14 +3,32 @@
  * client registration engine. Runs with plain node — pure functions.
  */
 import assert from "node:assert/strict";
-import { catalogFor } from "../lib/api.ts";
-import { submitRegistration } from "../lib/registration.ts";
+import { adaptCourse, catalogFor, withSection } from "../lib/api.ts";
+import { alternativeLectures, submitRegistration } from "../lib/registration.ts";
 
 // a minimal persona shape (mirrors lib/persona.ts)
 const persona = (overrides) => ({
   studentNo: "1", nameZh: "x", nameEn: "x", major: "CSE", year: 3, completed: [], ...overrides,
 });
 const done = (courseCode) => ({ courseCode, credits: 3, grade: "A", term: "t" });
+
+{
+  const base = adaptCourse(catalogFor(persona()).find(c => c.id === "DDA2081"));
+  const opts = { creditLimit: 18, registered: [], windowOpen: true };
+  const failed = withSection(base, "L01:T02");
+  assert.notEqual(submitRegistration([failed], opts).outcomes[0].status, "registered");
+  const options = alternativeLectures(base, "L01:T02", opts);
+  assert.deepEqual(options.map(o => o.code), ["L02:T02", "L02:T01"]);
+  assert.equal(options[0].issue, null);
+  assert.equal(options[0].outcome.status, "registered");
+  assert.equal(alternativeLectures(base, "L02", opts)[0].issue, "full");
+  const enrolled = options[0].course;
+  assert.deepEqual(alternativeLectures(base, "L01", {...opts, registered:[enrolled]}), []);
+  const conflict = {...enrolled, id:"OTHER"};
+  assert.equal(alternativeLectures(base, "L01", {...opts, registered:[conflict]})[0].outcome.failReason, "conflict");
+  assert.equal(alternativeLectures(base, "L01", {...opts, windowOpen:false})[0].outcome.failReason, "time_window");
+  assert.equal(alternativeLectures(base, "L01", {...opts, creditLimit:2})[0].outcome.failReason, "credit_limit");
+}
 
 // --- eligibility: static catalog shaped per persona
 {

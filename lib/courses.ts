@@ -14,7 +14,7 @@ export const courses: Course[] = [
  {id:'CSC4310',title:'交互媒体设计',english:'Interactive Media Design',instructor:'Prof. Ana Ruiz',days:[1,3],start:15.5,end:16+5/6,seats:9,capacity:40,quota:0,wait:0,category:'专业选修',workload:'中等',demand:'中',tone:'sand',eligible:true,credits:4,target:'CSE 大三–大四',rating:4.3,reviews:15},
  {id:'CSC4100',title:'机器学习',english:'Machine Learning',instructor:'Prof. David Wu',days:[2,4],start:16,end:17.25,seats:0,capacity:50,quota:10,wait:12,category:'专业选修',workload:'较高',demand:'高',tone:'blue',eligible:false,credits:3,rating:4.7,reviews:63}
 ];
-export type Plan = { ids: string[]; alternate: boolean; priorities: string[]; saved: boolean; overrides?: Record<string, Partial<Course>> };
+export type Plan = { ids: string[]; alternate: boolean; priorities: string[]; saved: boolean; sections?: Record<string,string>; overrides?: Record<string, Partial<Course>> };
 export const dayNames = ['周一','周二','周三','周四','周五'];
 export const dayNamesEn = ['Mon','Tue','Wed','Thu','Fri'];
 export const time = (n:number) => `${Math.floor(n).toString().padStart(2,'0')}:${Math.round(n%1*60).toString().padStart(2,'0')}`;
@@ -59,4 +59,4 @@ export function evaluateBackups(primary:Course, ranked:string[], rest:Course[]) 
  const relaxed=checks.find(c=>c.course.eligible&&c.course.seats>0&&!conflictWith(rest,c.course));
  return { checks, pick: sameCat??relaxed };
 }
-export function metrics(plan:Plan) {const cs=plannedCourses(plan);return {credits:cs.reduce((n,c)=>n+c.credits,0),conflicts:conflicts(cs).length,preferred:cs.filter(c=>plan.priorities.slice(0,3).includes(c.id)).length,early:cs.filter(c=>c.start<10).length,free:5-new Set(cs.flatMap(c=>c.days)).size,work:cs.reduce((n,c)=>n+(c.workload==='较高'?8:c.workload==='中等'?6:4),0)};}
+export function metrics(plan:Plan, selectedCourses?:Course[]) {const cs=selectedCourses??plannedCourses(plan);return {credits:cs.reduce((n,c)=>n+c.credits,0),conflicts:conflicts(cs).length,preferred:cs.filter(c=>plan.priorities.slice(0,3).includes(c.id)).length,early:cs.filter(c=>c.start<10).length,free:5-new Set(cs.flatMap(c=>c.days)).size,work:cs.reduce((n,c)=>n+(c.workload==='较高'?8:c.workload==='中等'?6:4),0)};}

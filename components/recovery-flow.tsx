@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, CircleX, LoaderCircle, TriangleAlert } from 'lucide-react';
-import { type Course, evaluateBackups, slot } from '@/lib/courses';
-import { registrationCheck, submitRegistration, type RegistrationResults } from '@/lib/registration';
+import { type Course, evaluateBackups, slot, findCourse, dayNames, dayNamesEn, time } from '@/lib/courses';
+import { lectureSections } from '@/lib/api';
+import { alternativeLectures, registrationCheck, submitRegistration, type RegistrationResults } from '@/lib/registration';
 import { Timetable } from './timetable';
 import { useLanguage } from './language';
 import { Hint } from './hint';
@@ -10,6 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 
 type Props = {
+ choiceFor:(id:string)=>string;
+ onLectureRegistered:(course:Course,choice:string)=>void;
  planName:string; plans:Record<string,Course[]>; backups:string[];
  results:RegistrationResults; registered:Course[];
  onCommit:(results:RegistrationResults,successful:Course[],positions?:Record<string,number>,details?:Record<string,{reasonZh:string;reasonEn:string}>)=>void;
@@ -17,7 +20,7 @@ type Props = {
  onDetail:(course:Course)=>void; onExplore:()=>void; onRegistered:()=>void; onEdit:()=>void;
 };
 
-export function RecoveryFlow({planName,plans,backups,results,registered,failDetails={},onCommit,onSelectPlan,onReplace,onDetail,onExplore,onRegistered,onEdit,creditLimit=18,windowOpen=true,simulatedFullCourse}:Props&{failDetails?:Record<string,{reasonZh:string;reasonEn:string}>;creditLimit?:number;windowOpen?:boolean;simulatedFullCourse?:string}){
+export function RecoveryFlow({choiceFor,onLectureRegistered,planName,plans,backups,results,registered,failDetails={},onCommit,onSelectPlan,onReplace,onDetail,onExplore,onRegistered,onEdit,creditLimit=18,windowOpen=true,simulatedFullCourse}:Props&{failDetails?:Record<string,{reasonZh:string;reasonEn:string}>;creditLimit?:number;windowOpen?:boolean;simulatedFullCourse?:string}){
  const en=useLanguage()==='en';
  const tr=(zh:string,english:string)=>en?english:zh;
  const [busy,setBusy]=useState('');
@@ -49,6 +52,22 @@ export function RecoveryFlow({planName,plans,backups,results,registered,failDeta
   return reasons;
  }
  const reasons=blockers(list);
+ const lectureGroups=failed.flatMap(c=>{
+  const base=findCourse(c.id);
+  const lectures=lectureSections(base);
+  if(lectures.length<2||registeredIds.has(c.id))return [];
+  const choice=choiceFor(c.id);
+  const current=choice.split(':')[0]||lectures[0].sectionCode;
+  const options=alternativeLectures(base,choice,{creditLimit,windowOpen,registered});
+  options.sort((a,b)=>Number(!!a.issue)-Number(!!b.issue));
+  return [{c,current,options}];
+ });
+ const bestLecture=lectureGroups.find(g=>g.options.some(o=>!o.issue));
+ const fallbackPlans=Object.entries(plans).filter(([name])=>failed.length&&name!==planName).map(([name,target])=>({
+  name,target,problems:blockers(target,true),check:registrationCheck(target,registered)
+ }));
+ const bestPlan=!bestLecture&&windowOpen?fallbackPlans.find(p=>!p.problems.length&&p.check.additions.length):undefined;
+ const recommended=<strong className="recovery-pick">{tr('推荐','Recommended')}</strong>;
  function submit(targetName:string,target:Course[],fallback=false,replaceFrom?:string){
   if(lock.current||blockers(target,fallback).length)return;
   const newCourses=target.filter(c=>!results[c.id]);
@@ -92,17 +111,43 @@ export function RecoveryFlow({planName,plans,backups,results,registered,failDeta
     {complete&&<div className="complete-result" role="status"><Check size={24}/><div><h3>{tr(`${planName} 注册完成`,`${planName} registration complete`)}</h3><p>{tr(`本计划 ${list.length} 门课程已注册。`, `All ${list.length} courses in this plan are registered.`)}</p></div></div>}
     {!!registered.length&&<div className="registration-footer"><p>{tr(`当前已注册 ${registered.length} 门课程、共 ${registered.reduce((n,c)=>n+c.credits,0)} 学分。`,`Currently registered: ${registered.length} courses, ${registered.reduce((n,c)=>n+c.credits,0)} credits in total.`)}</p><Button variant="default" onClick={onRegistered}>{tr('查看已注册课程','View registered courses')}<ArrowRight size={15}/></Button></div>}
    </section>
-   {!!failed.length&&<section className="card adaptive-panel"><div className="adaptive-head"><h2>{tr('选择下一步','Choose your next step')}</h2><p>{tr('直接注册已编辑的备用计划，或为失败课程选择备选。不会自动退选任何已注册课程。','Register an edited backup plan or replace a failed course. No registered course is dropped automatically.')}</p></div>
-    <div className="option-list">{Object.entries(plans).filter(([name])=>name!==planName).map(([name,target])=>{
-     const c=registrationCheck(target,registered);const problems=blockers(target,true);
+   {!!failed.length&&<section className="card adaptive-panel"><div className="adaptive-head"><h2>{tr('选择下一步','Choose your next step')}</h2><p>{tr('可改选其他班次或使用备用方案，已注册课程会保留。','Register an edited backup plan or replace a failed course. No registered course is dropped automatically.')}</p></div>
+    <div className="option-list recovery-choices">
+    {lectureGroups.map(({c,current,options})=>{
+     const featured=bestLecture?.c===c;
+     return <article key={c.id} className={featured?'recovery-option featured':'recovery-option'}><div className="option-body">{featured&&recommended}
+      <h3>{c.id} · {tr('注册其他 LEC','Register another lecture')}</h3>
+      <p>{planName} · {tr('原班次','Original lecture')} {current}{results[c.id]==='waitlist'&&tr(' · 新班次注册成功后将退出原候补。',' · Enrolling in another lecture ends the current waitlist entry.')}</p>
+      {!options.length&&<p>{tr('没有与其他班次匹配的 TUT。','No compatible tutorial for another lecture.')}</p>}
+      {options.map(({code,course,lecture,tutorial,issue,outcome})=>{
+       const message=issue==='tutorial-full'?tr('TUT 已满','Tutorial full'):issue==='overlap'?tr('LEC 与 TUT 时间冲突','Lecture and tutorial overlap'):issue==='full'?tr('LEC 已满','Lecture full'):en?outcome.failDetailEn:outcome.failDetailZh;
+       const label=code.replace(':',' + ');
+       return <div className="lecture-retry" key={code}>
+        <div><strong>{label}</strong> · {en?lecture.instructorEn:lecture.instructorZh} · {course.seats} {tr('个 LEC 余位','lecture seats left')}
+         {[lecture,tutorial].map(s=>s&&<p key={s.sectionCode}>{s.sectionCode} · {s.meetings.map(m=>(en?dayNamesEn:dayNames)[m.dayOfWeek]+' '+time(m.startMin/60)+'–'+time(m.endMin/60)).join(' / ')}</p>)}
+         {message&&<p className="conflict-hint">{message}</p>}
+        </div>
+        <Button variant={featured&&code===options[0].code?'primary':'default'} disabled={!!busy||!!issue} onClick={()=>{
+         if(lock.current||issue)return;
+         const result=submitRegistration([course],{creditLimit,windowOpen,registered});
+         if(!result.successful.length)return;
+         onLectureRegistered(result.successful[0],code);
+         setSimulateFull(false);
+        }}>{tr('注册','Register')} {label}</Button>
+       </div>;
+      })}
+     </div></article>;
+    })}
+    {fallbackPlans.map(({name,target,problems,check:c})=>{
+     const {additions}=c;
+     const featured=bestPlan?.name===name;
      const retainedOutside=registered.filter(r=>!target.some(t=>t.id===r.id));
-     const additions=c.additions;
-     return <article className="recovery-option featured" key={name}><div className="option-body"><h3>{name}</h3><p>{tr('新增：','Add: ')}{additions.map(c=>c.id).join(', ')||tr('无','None')}</p><p>{tr('保留已注册：','Keep registered: ')}{registered.map(c=>c.id).join(', ')||tr('无','None')}</p>{!!retainedOutside.length&&<p>{tr('不在此计划中的已注册课程仍会保留：','Registered courses outside this plan are also kept: ')}{retainedOutside.map(c=>c.id).join(', ')}</p>}<p>{tr(`合计 ${c.credits} / ${creditLimit} 学分`,`${c.credits} / ${creditLimit} total credits`)}</p>
+
+     return <article className={featured?'recovery-option featured':'recovery-option'} key={name}><div className="option-body">{featured&&recommended}<h3>{name}</h3><p>{tr('新增：','Add: ')}{additions.map(c=>c.id).join(', ')||tr('无','None')}</p><p>{tr('保留已注册：','Keep registered: ')}{registered.map(c=>c.id).join(', ')||tr('无','None')}</p>{!!retainedOutside.length&&<p>{tr('不在此计划中的已注册课程仍会保留：','Registered courses outside this plan are also kept: ')}{retainedOutside.map(c=>c.id).join(', ')}</p>}<p>{tr(`合计 ${c.credits} / ${creditLimit} 学分`,`${c.credits} / ${creditLimit} total credits`)}</p>
       {problems.length?<div className="conflict-hint">{problems.map(p=><p key={p}>{p}</p>)}</div>:<p className="counts-inline"><Check size={14}/>{tr('时间、选课资格与余位检查通过','Time, eligibility and seat checks passed')}</p>}
-      <div className="option-actions"><Button variant="primary" disabled={!!busy||!!problems.length||!additions.length} onClick={()=>submit(name,target,true)}>{tr(`立即注册 ${name}`,`Register ${name} now`)}<ArrowRight size={15}/></Button><Button variant="default" disabled={!!busy} onClick={()=>{onSelectPlan(name);onEdit()}}>{tr('编辑此计划','Edit this plan')}</Button></div>{!additions.length&&<p>{tr('此计划的课程均已注册，无需再次提交。','All courses in this plan are already registered.')}</p>}
+      <div className="option-actions"><Button variant={featured?'primary':'default'} disabled={!!busy||!windowOpen||!!problems.length||!additions.length} onClick={()=>submit(name,target,true)}>{tr(`立即注册 ${name}`,`Register ${name} now`)}<ArrowRight size={15}/></Button><Button variant="default" disabled={!!busy} onClick={()=>{onSelectPlan(name);onEdit()}}>{tr('编辑此计划','Edit this plan')}</Button></div>{!additions.length&&<p>{tr('此计划的课程均已注册，无需再次提交。','All courses in this plan are already registered.')}</p>}
      </div></article>
     })}
-    <article className="recovery-option"><div className="option-body"><h3>{tr('自行选择其他课程','Choose another course')}</h3><p>{tr('前往探索课程，选择符合条件且有余位的课程。已成功注册的课程会保留。','Explore eligible courses with available seats. Your successful registrations will be kept.')}</p><Button variant="default" disabled={!!busy} onClick={onExplore}>{tr('注册其他课程','Register other courses')}<ArrowRight size={15}/></Button></div></article>
     {firstFailed&&firstFailed.seats<=0&&<article className="recovery-option"><div className="option-body"><h3>{firstFailed.id} · {tr('候补','Waitlist')}<Hint text={tr('候补不是注册成功。释放名额时按候补顺序递补，递补前不占用学分。','Waitlisting is not registration. Seats are filled in queue order when released; waitlisted credits do not count toward your limit.')}/></h3><p>{tr('等待该课程释放名额，其他已注册课程不受影响。','Wait for a seat in this course; other registered courses are unaffected.')}</p><Button variant="default" disabled={!!busy||!windowOpen||results[firstFailed.id]==='waitlist'} onClick={()=>onCommit({[firstFailed.id]:'waitlist'},[],{},{[firstFailed.id]:{reasonZh:'已满，转入候补',reasonEn:'Full — joined waitlist'}})}>{results[firstFailed.id]==='waitlist'?tr('已加入候补','Waitlisted'):tr('加入候补','Join waitlist')}</Button></div></article>}
     {firstFailed&&<article className="recovery-option"><div className="option-body"><h3>{tr('推荐备选课程','Recommended backup course')}</h3>{replacement?<><p>{replacement.id} · {title(replacement)} · {slot(replacement,en)}</p><p>{tr('按备选优先级推荐；符合相同培养类别，与已注册课程无时间冲突。','Recommended by backup priority; matches the requirement category and does not conflict with registered courses.')}</p><Button variant="default" disabled={!!busy||!replacementCheck||replacementCheck.credits>creditLimit||!!results[replacement.id]} onClick={()=>submit(planName,[replacement],true,firstFailed.id)}>{tr(`替换并注册 ${replacement.id}`,`Replace and register ${replacement.id}`)}</Button>{replacementCheck&&replacementCheck.credits>creditLimit&&<p className="conflict-hint">{tr(`加入后超过 ${creditLimit} 学分上限。`,`This would exceed the ${creditLimit}-credit limit.`)}</p>}</>:<p>{tr('没有符合条件的备选课程。','No eligible backup course is available.')}</p>}<Button variant="text" disabled={!!busy} onClick={onExplore}>{tr('探索其他课程','Explore other courses')}<ArrowRight size={15}/></Button></div></article>}
     </div>

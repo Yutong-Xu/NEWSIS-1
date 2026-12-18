@@ -12,6 +12,8 @@ import type { Persona } from "./persona.ts";
 export interface ApiMeeting { dayOfWeek: number; startMin: number; endMin: number; room: string }
 export interface ApiSection {
   id: string; kind: "LEC" | "TUT"; sectionCode: string; classNbr: number;
+  instructorZh: string; instructorEn: string;
+  linkedLectureCodes?: string[];
   capacity: number; enrolledCount: number; availableSeats: number;
   reservedQuota: number; reservedForZh: string | null; reservedForEn: string | null;
   waitlistCapacity: number; waitlistCount: number;
@@ -84,6 +86,8 @@ function shapeCourse(c: CourseSeed, persona: Persona): ApiCourse {
     eligibility,
     sections: c.sections.map((s) => ({
       id: `${c.id}-${s.code}`, kind: s.kind, sectionCode: s.code, classNbr: s.classNbr,
+      instructorZh: s.instructorZh ?? c.instructorZh, instructorEn: s.instructorEn ?? c.instructorEn,
+      linkedLectureCodes: s.linkedLectureCodes,
       capacity: s.capacity, enrolledCount: s.enrolled,
       availableSeats: Math.max(0, s.capacity - s.enrolled - (quotaApplies(s, persona) ? (s.reservedQuota ?? 0) : 0)),
       reservedQuota: s.reservedQuota ?? 0,
@@ -216,6 +220,7 @@ export function withSection(base: Course, choice: string | undefined): Course {
     wait: lec.waitlistCount,
     waitlistCapacity: lec.waitlistCapacity,
     section: label,
+    instructor: lec.instructorEn,
     _tut: tut,
     // the projected course carries ONLY the chosen sections' meetings — per-meeting
     // conflict checks must not see the unchosen alternatives

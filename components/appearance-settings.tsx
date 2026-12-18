@@ -13,12 +13,19 @@ const palettes=[
  {id:'forest',nameZh:'森林绿',nameEn:'Forest green',color:'#276b50'},
 ] as const;
 type Palette=typeof palettes[number]['id'];
+type DisplayOptions={help:boolean;preview:boolean};
+const displayStorageKey='newsis:v1:display';
+function applyDisplay(value:DisplayOptions){
+ document.documentElement.toggleAttribute('data-newsis-hide-help',!value.help);
+ document.documentElement.toggleAttribute('data-newsis-hide-preview',!value.preview);
+}
 
 export function AppearanceSettings(){
  const en=useLanguage()==='en';
  const tr=(zh:string,english:string)=>en?english:zh;
  const [open,setOpen]=useState(false);
  const [palette,setPalette]=useState<Palette>('violet');
+ const [display,setDisplay]=useState<DisplayOptions>({help:true,preview:true});
 
  useEffect(()=>{
   try{
@@ -28,6 +35,13 @@ export function AppearanceSettings(){
     setPalette(value);
     document.documentElement.dataset.newsisTheme=value;
    }
+   const storedDisplay=localStorage.getItem(displayStorageKey);
+   if(storedDisplay){
+    const parsed=JSON.parse(storedDisplay) as Partial<DisplayOptions>;
+    const value={help:parsed.help!==false,preview:parsed.preview!==false};
+    setDisplay(value);
+    applyDisplay(value);
+   }
   }catch{}
  },[]);
 
@@ -35,6 +49,12 @@ export function AppearanceSettings(){
   setPalette(value);
   document.documentElement.dataset.newsisTheme=value;
   try{localStorage.setItem(storageKey,value)}catch{}
+ }
+ function chooseDisplay(key:keyof DisplayOptions,checked:boolean){
+  const next={...display,[key]:checked};
+  setDisplay(next);
+  applyDisplay(next);
+  try{localStorage.setItem(displayStorageKey,JSON.stringify(next))}catch{}
  }
 
  return <>
@@ -44,7 +64,7 @@ export function AppearanceSettings(){
     <Button variant="bare" className="appearance-close" aria-label={tr('关闭设置','Close settings')} onClick={()=>setOpen(false)}><X size={17} aria-hidden="true"/></Button>
     <DialogHeader>
      <DialogTitle>{tr('设置','Settings')}</DialogTitle>
-     <DialogDescription>{tr('调整此浏览器中的界面外观与语言。','Personalize the appearance and language in this browser.')}</DialogDescription>
+     <DialogDescription>{tr('调整此浏览器中的主题配色和页面内容。','Personalize the theme and visible sections in this browser.')}</DialogDescription>
     </DialogHeader>
     <div className="appearance-section">
      <div><h3>{tr('主题配色','Theme color')}</h3><p>{tr('选择你喜欢的界面主色。','Choose the accent color you prefer.')}</p></div>
@@ -55,6 +75,13 @@ export function AppearanceSettings(){
        <span>{tr(option.nameZh,option.nameEn)}</span>
        {palette===option.id&&<Check size={15} aria-hidden="true"/>}
       </label>)}
+     </div>
+    </div>
+    <div className="appearance-section">
+     <div><h3>{tr('页面显示','Visible sections')}</h3><p>{tr('只隐藏辅助内容，主要选课功能仍可使用。','Choose which optional panels to show.')}</p></div>
+     <div className="display-options">
+      <label><span><strong>{tr('侧栏帮助卡片','Sidebar help card')}</strong><small>{tr('显示选课小指南入口','Show the registration guide shortcut')}</small></span><input type="checkbox" checked={display.help} onChange={e=>chooseDisplay('help',e.target.checked)}/></label>
+      <label><span><strong>{tr('首页一周预览','Home schedule preview')}</strong><small>{tr('在首页显示当前计划的课表','Show the active plan schedule on Overview')}</small></span><input type="checkbox" checked={display.preview} onChange={e=>chooseDisplay('preview',e.target.checked)}/></label>
      </div>
     </div>
     <div className="appearance-section appearance-language">

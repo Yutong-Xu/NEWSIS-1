@@ -1,4 +1,5 @@
 import { conflicts, type Course } from './courses.ts';
+import { lectureSections, sectionsOfKind, withSection } from './api.ts';
 
 export type RegistrationStatus = 'registered' | 'failed' | 'waitlist';
 export type FailureDetail = { reasonZh: string; reasonEn: string };
@@ -45,6 +46,29 @@ export interface EngineOptions {
   creditLimit: number;
   windowOpen: boolean;
   registered: Course[];
+}
+
+// A failed course ID can still be enrolled through another lecture.
+export function alternativeLectures(base: Course, choice: string, opts: EngineOptions) {
+  if (opts.registered.some(c => c.id === base.id)) return [];
+  const lectures = lectureSections(base);
+  const [lec, tut] = choice.split(':');
+  const current = lec || lectures[0]?.sectionCode;
+  const tutorials = sectionsOfKind(base, 'TUT');
+  return lectures.filter(l => l.sectionCode !== current).flatMap(l => {
+    const linked = tutorials.filter(t => !t.linkedLectureCodes?.length || t.linkedLectureCodes.includes(l.sectionCode));
+    const options = tut ? linked.sort((a,b) => Number(b.sectionCode===tut) - Number(a.sectionCode===tut)) : [undefined];
+    return options.map(t => {
+      const code = t ? l.sectionCode + ':' + t.sectionCode : l.sectionCode;
+      const course = withSection(base, code);
+      const outcome = submitRegistration([course], opts).outcomes[0];
+      const clash = t?.meetings.some(a => l.meetings.some(b =>
+        a.dayOfWeek === b.dayOfWeek && a.startMin < b.endMin && b.startMin < a.endMin));
+      const issue = t && t.availableSeats <= 0 ? 'tutorial-full' : clash ? 'overlap'
+        : course.seats <= 0 ? 'full' : outcome.status !== 'registered' ? 'blocked' : null;
+      return { code, course, issue, outcome, lecture:l, tutorial:t };
+    });
+  });
 }
 
 /**

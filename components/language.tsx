@@ -29,6 +29,13 @@ export function LanguageProvider({children}:{children:ReactNode}){
  return <LanguageContext.Provider value={{language,setLanguage}}>{children}</LanguageContext.Provider>;
 }
 export function useLanguage(){return useContext(LanguageContext).language}
+export function LanguageToggle(){
+ const {language,setLanguage}=useContext(LanguageContext);
+ return <div className="top-language-toggle" role="group" aria-label="语言 / Language">
+  <button type="button" aria-pressed={language==='zh'} onClick={()=>setLanguage('zh')}>中文</button>
+  <button type="button" aria-pressed={language==='en'} onClick={()=>setLanguage('en')}>English</button>
+ </div>;
+}
 export function LanguageSelect(){const {language,setLanguage}=useContext(LanguageContext);return <Select className="language-select" aria-label={language==='zh'?'界面语言':'Interface language'} value={language} onChange={v=>setLanguage(v as Language)}><option value="zh">中文</option><option value="en">English</option></Select>}
 // Translate presentation only; keep selection values and application state language-independent.
 // Both languages run through the same Children.map pass so element keys stay identical and switching never remounts stateful components.

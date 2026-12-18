@@ -14,7 +14,9 @@
 export interface StoredState {
   plans: Record<string, string[]>; // plan name -> course ids
   planPriorities?: Record<string, string[]>; // plan name -> conflict-resolution priority order
+  planSections?: Record<string, Record<string, string>>; // plan name -> course id -> LEC:TUT choice
   candidates: string[];
+  candidateVariants?: Record<string, string[]>; // course id -> saved LEC:TUT combinations
   dismissedCandidates?: string[];
   registeredIds: string[];
   results: Record<string, 'registered' | 'failed' | 'waitlist'>;
@@ -36,7 +38,9 @@ export function loadState(studentNo: string): StoredState | null {
     return {
       plans: parsed.plans ?? {},
       planPriorities: parsed.planPriorities ?? undefined,
+      planSections: parsed.planSections ?? {},
       candidates: parsed.candidates ?? [],
+      candidateVariants: parsed.candidateVariants ?? {},
       dismissedCandidates: parsed.dismissedCandidates ?? [],
       registeredIds: parsed.registeredIds ?? [],
       results: parsed.results ?? {},
