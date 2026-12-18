@@ -5,7 +5,9 @@ import { COURSES as SEED_COURSES } from '@/lib/seed/catalog';
 import { english } from '@/lib/translations';
 import { Select } from './ui/select';
 type Language = 'zh' | 'en';
-const LanguageContext = createContext<{language:Language;setLanguage:(value:Language)=>void}>({language:'zh',setLanguage:()=>{}});
+// v1 saved the old Chinese default even when the visitor never chose a language.
+const languageKey='newsis:v2:lang';
+const LanguageContext = createContext<{language:Language;setLanguage:(value:Language)=>void}>({language:'en',setLanguage:()=>{}});
 const extra: Record<string,string> = {'学业进度':'Degree Progress','学业咨询':'Advising','设置':'Settings','查看课程详情':'View Course Details','选课窗口':'Registration window','学分上限':'Credit limit','年级 / 专业':'Year / Major','加入计划':'Add to Plan','香港中文大学（深圳）校徽':'CUHK-Shenzhen crest'};
 // seed catalog is the complete static source: titles are fixed at module load, unlike the mutable legacy array
 const dictionary = {...english, ...extra, ...Object.fromEntries(SEED_COURSES.map(c=>[c.titleZh,c.titleEn])), ...Object.fromEntries(courses.map(c=>[c.title,c.english]))};
@@ -18,13 +20,16 @@ const pattern = new RegExp(phrases.map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'
 function translate(text:string){return dictionary[text] ?? text.replace(pattern, match=>dictionary[match]).replace(/(\d+)\s*[个门天]/g,'$1');}
 export function LanguageProvider({children}:{children:ReactNode}){
  // persisted per browser: the interface language is user preference, independent of persona state
- const [language,setLanguage]=useState<Language>(()=>{
-  try{return localStorage.getItem('newsis:v1:lang')==='en'?'en':'zh'}catch{return 'zh'}
+ const [language,updateLanguage]=useState<Language>(()=>{
+  try{return localStorage.getItem(languageKey)==='zh'?'zh':'en'}catch{return 'en'}
  });
+ function setLanguage(value:Language){
+  updateLanguage(value);
+  try{localStorage.setItem(languageKey,value)}catch{}
+ }
  useEffect(()=>{
   document.documentElement.lang=language==='zh'?'zh-CN':'en';
   document.title=language==='zh'?'New SIS · 课程注册':'New SIS · Course Registration';
-  try{localStorage.setItem('newsis:v1:lang',language)}catch{}
  },[language]);
  return <LanguageContext.Provider value={{language,setLanguage}}>{children}</LanguageContext.Provider>;
 }

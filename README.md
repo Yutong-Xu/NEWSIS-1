@@ -12,7 +12,7 @@ New SIS is a bilingual course registration prototype for undergraduates at The C
 
 This is the quickest way to see how New SIS handles a full lecture. The exercise is separate from your saved plans.
 
-1. Open the [demo](https://yutong-xu.github.io/NEWSIS-1/) and choose a student profile. The third-year CSE profile is a good starting point. Use **中文 / English** in the top bar to change languages.
+1. Open the [demo](https://yutong-xu.github.io/NEWSIS-1/) and select **Enter workspace** to use the third-year CSE profile. The welcome screen and workspace default to English. Use **中文 / English** in the top bar to save a language preference in this browser.
 2. Go to **Registration** and select **Start demo** in the registration recovery panel.
 3. Select **Register Plan A**. Four courses succeed, while **CSC4130 L01** fills up.
 4. Choose **Register CSC4130 L02**. Check that the timetable moves CSC4130 to Tuesday and Thursday, 12:00–13:20, and that the four other registrations remain in place.

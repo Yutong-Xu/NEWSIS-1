@@ -85,7 +85,7 @@ export default function AppLoader() {
     return (
       <div className="login-shell">
         <div className="login-card login-card-loading">
-          <p>正在加载学生工作台… / Loading your workspace…</p>
+          <p>Loading your workspace…</p>
         </div>
       </div>
     );
