@@ -1,54 +1,35 @@
-# New SIS
+# New SIS | Course Registration Prototype
 
-**CUHK-Shenzhen · CSC4130 / CSC3160 Final Project · Undergraduate Team 2**
+**The Chinese University of Hong Kong, Shenzhen · CSC4130 / CSC3160 Final Project · Undergraduate Team 2**
 
-[Open the live demo](https://yutong-xu.github.io/NEWSIS-1/) · [Try registration recovery](#try-registration-recovery) · [Run locally](#run-locally)
+[Open New SIS](https://yutong-xu.github.io/NEWSIS-1/) · [Try the registration recovery demo](#try-the-registration-recovery-demo) · [View the source code](https://github.com/Yutong-Xu/NEWSIS-1)
 
-New SIS is a bilingual course registration prototype for undergraduates at The Chinese University of Hong Kong, Shenzhen. Students can compare weekly schedules, keep alternative lecture and tutorial combinations, and try a different section when their first choice fills up.
+New SIS helps undergraduates build a weekly timetable, compare backup plans and respond when a class fills up. **All registrations are simulated.** The prototype uses sample Fall 2026 data and cannot reserve seats or change university records.
 
-**All registration is simulated.** The demo uses a sample Fall 2026 catalog. It cannot reserve university seats or change academic records. A desktop browser gives the timetable and candidate list the most room.
+## 1. Access and Setup
 
-## Try registration recovery
+### Open the hosted application
 
-This is the quickest way to see how New SIS handles a full lecture. The exercise is separate from your saved plans.
+Visit **[New SIS on GitHub Pages](https://yutong-xu.github.io/NEWSIS-1/)**. No installation, university account or password is required.
 
-1. Open the [demo](https://yutong-xu.github.io/NEWSIS-1/) and select **Enter workspace** to use the third-year CSE profile. The welcome screen and workspace default to English. Use **中文 / English** in the top bar to save a language preference in this browser.
-2. Go to **Registration** and select **Start demo** in the registration recovery panel.
-3. Select **Register Plan A**. Four courses succeed, while **CSC4130 L01** fills up.
-4. Choose **Register CSC4130 L02**. Check that the timetable moves CSC4130 to Tuesday and Thursday, 12:00–13:20, and that the four other registrations remain in place.
-5. Select **Replay demo** to try Plan B, the highest-priority available backup, or a course you choose yourself. **Exit demo** returns to your own workspace.
+> **Access from mainland China**
+>
+> Depending on your network, you may need a VPN to access the GitHub Pages demo.
 
-CSC4130 L02 is a sample section created for this exercise. To explore multiple lectures in the regular catalog, search for **DDA2081**.
+On your first visit, choose how to begin.
 
-## Build and compare schedules
-
-| Workspace | What to try |
+| Starting option | What opens |
 | --- | --- |
-| **Overview** | Review course updates and the active plan’s weekly timetable. Select a class to inspect its details. |
-| **Explore courses** | Search by code, title or instructor. Search within department and instructor filters, select multiple class days, and check seats and eligibility. |
-| **Candidate courses** | Save alternatives without committing to a schedule. Each lecture (LEC) has its own card. Use **Choose TUT** to save one or more tutorials for that lecture. |
-| **My course plans** | Create, copy, rename and compare up to five plans. Hide the candidate sidebar for a wider timetable. Expand **Courses** to manage the plan, or scroll below the timetable to reorder **Course priority**. |
-| **Registration** | Run the pre-registration check, then submit a plan during the simulated registration window. Review any failures or waitlist results before choosing a recovery option. |
-| **Add / Drop** | Inspect registered courses, change a lecture section or drop a course. |
-| **Degree Progress** | Review completed, enrolled and planned credits against the sample degree requirements. |
+| **Enter workspace** | A partially completed workspace for Yuqing LIN, a third-year computer science student. Choose this for a quick demonstration. |
+| **Start fresh** | An empty plan and a guided tour. Choose this to experience the process from the beginning. |
 
-### One lecture, two possible tutorials
+The interface opens in English by default. Use **中文 / English** in the top bar to switch languages. The browser remembers your choice.
 
-On the **DDA2081 L02** candidate card, select **Choose TUT**, save **T01** and **T02**, then use **Add to Plan** to put T01 in Plan A and T02 in Plan B. Both tutorials remain on the candidate card. Each plan uses only its own selection, so you can compare the two evenings without rebuilding the rest of the week.
+Returning visitors go directly to their workspace. Open the student profile at the bottom of the sidebar to change profiles. Plans, candidates and registration results are saved locally for each profile. They do not sync across devices, and clearing site data removes them.
 
-Adding a course to a plan also saves it to Candidates. Removing it from one plan keeps it available for other plans. Updating a plan does not change an existing registration.
+### Run locally (optional)
 
-## What the prototype stores
-
-- **Student profiles.** Try a first-year CSE student, third-year CSE student or fourth-year SME student to see how academic history changes eligibility. A fresh start is also available. Switch profiles from the sidebar footer.
-- **Local progress.** Plans, candidates and simulated results are stored per profile in the browser’s local storage. They do not sync across devices or between the live site and localhost. Clearing site data removes them.
-- **Preferences.** Use the gear icon to choose a theme and control the sidebar help card and weekly preview.
-- **Sample data.** The [catalog](lib/seed/catalog.ts) defines meeting times, seat counts, term dates and the 18-credit limit. The regular registration window follows the device clock. The scripted recovery demo works independently of that window.
-- **Upload previews.** **Upload course list** under Explore courses and **Upload academic records** under Degree Progress describe future PDF and academic record imports. Both buttons only open explanations. They do not read files, transmit documents or modify data.
-
-## Run locally
-
-Use Node.js 24 and pnpm. The repository specifies pnpm 12.3.4 in [package.json](package.json). No university account, database or API credentials are required.
+Install Git, Node.js 24 and pnpm. The project specifies pnpm 12.3.4. If pnpm is missing, run `npm install --global pnpm@12.3.4` and reopen your terminal.
 
 ```sh
 git clone https://github.com/Yutong-Xu/NEWSIS-1.git
@@ -57,38 +38,46 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [localhost:3000](http://localhost:3000/) or the URL printed by Next.js. If PowerShell cannot find pnpm, install it with `npm install --global pnpm@12.3.4` and reopen the terminal.
+Open [http://localhost:3000](http://localhost:3000) or the address printed in the terminal. No database or API keys are required. The local and hosted versions keep separate browser data.
 
-### Checks and builds
+## 2. Target Device
 
-| Command | Purpose |
-| --- | --- |
-| `pnpm typecheck` | Check TypeScript across the application. |
-| `pnpm test` | Test eligibility, seat accounting, registration, alternative lectures, swaps, drops and candidate combinations. |
-| `pnpm verify` | Run the type check, tests and a production build. |
-| `pnpm build` followed by `pnpm start` | Run the production build locally. |
+New SIS is designed for a **laptop or desktop computer** with a modern browser, keyboard and mouse or trackpad. Use a full-width window in landscape orientation to see candidate courses alongside the weekly timetable.
 
-To generate a standalone static site in PowerShell, run the following in the project directory.
+On a smaller screen, select **Hide candidates** to give the timetable more space. You can use the up and down arrows to reorder courses without dragging.
 
-```powershell
-$env:STATIC_EXPORT = "1"
-pnpm exec next build
-Remove-Item Env:STATIC_EXPORT
-pnpm run export:serve
-```
+## 3. Context of Use
 
-## Implementation and deployment
+CUHK-Shenzhen undergraduates use New SIS at three points in the registration process.
 
-New SIS uses Next.js 16, React 19, TypeScript, Tailwind CSS 4 and Base UI. The browser runs the registration rules against a static catalog.
+| When | Student goal | How New SIS helps |
+| --- | --- | --- |
+| Before registration | Find courses that meet degree requirements and fit a weekly schedule. | Compare instructors, meeting times, eligibility and seat availability across several plans. |
+| During registration | Keep a preferred course when its first lecture section fills up. | Check alternative sections and backup plans while retaining successful registrations. |
+| After registration | Understand how schedule changes affect degree progress. | Review enrolled courses, change sections or drop a course, then check remaining credits by requirement. |
 
-| Source | Responsibility |
-| --- | --- |
-| [Workspace](components/new-sis.tsx) and [timetable](components/timetable.tsx) | Navigation, plan state, calendar rendering and course actions |
-| [Catalog adapter](lib/api.ts) and [candidate variants](lib/candidate-variants.ts) | Project a selected lecture and tutorial into meetings and keep alternatives separate |
-| [Registration engine](lib/registration.ts) | Check enrollment, conflicts, eligibility, credits, seats and waitlist outcomes |
-| [Recovery flow](components/recovery-flow.tsx) and [scripted demo](components/plan-registration-demo.tsx) | Handle a student’s simulated results and provide a repeatable classroom exercise |
-| [Storage](lib/storage.ts) and [profiles](lib/persona.ts) | Persist browser-local progress and supply student backgrounds |
+The sample term has an **18-credit limit**. Regular simulated registration uses the device clock and runs from September 1, 2026 through January 15, 2027 (UTC+8). The recovery demo below works outside this window.
 
-Pushes to `main` trigger the [GitHub Pages workflow](.github/workflows/deploy-pages.yml). It installs locked dependencies, runs checks, builds the static export and deploys `out/`. The Pages build uses the `/NEWSIS-1` base path in [next.config.mjs](next.config.mjs). If you fork the repository under a different name, update that path and the demo links.
+## 4. Operating Instructions
 
-[View deployment runs](https://github.com/Yutong-Xu/NEWSIS-1/actions/workflows/deploy-pages.yml)
+### Try the registration recovery demo
+
+This exercise leaves your saved plans unchanged.
+
+1. Open **Registration** in the sidebar and select **Start demo**.
+2. Select **Register Plan A**. Four courses succeed, but **CSC4130 L01** fills up.
+3. Select **Register CSC4130 L02**. The timetable moves CSC4130 to Tuesday and Thursday, 12:00–13:20. The other four courses stay registered.
+4. Select **Replay demo** to try Plan B, the highest-priority available backup or a course of your choice. Select **Exit demo** to return to your workspace.
+
+CSC4130 L02 exists only in this exercise. To compare sections in the regular catalog, try DDA2081.
+
+### Build and compare your own plans
+
+1. **Find a course.** Open **Explore courses** and search for `DDA2081`. Select **View details** to compare lecture sections (LEC), instructors, meeting times and available seats.
+2. **Save alternatives.** Add the course to **Candidate courses**. On the L02 card, select **Choose TUT**, check tutorials T01 and T02, then select **Save**. Both times should appear below the button.
+3. **Compare schedules.** Use **Add to Plan** to put L02 with T01 in Plan A and L02 with T02 in Plan B. Create a second plan if needed. In **My course plans**, select **Compare plans** to see how the two tutorial times affect your week. You can keep up to five plans.
+4. **Refine a plan.** Select a class in the timetable to see its details. Expand **Courses** to remove a class, or scroll below the timetable to **Course priority** and reorder your preferences. A course added directly to a plan is also saved in Candidates.
+5. **Check and submit.** Select **Pre-registration check**. Resolve any time conflicts, eligibility issues or excess credits. Select **Continue to registration**, confirm the active plan and submit it. Review each result. A waitlist place does not guarantee a seat.
+6. **Review the outcome.** Open **Add / Drop** to inspect registrations or change a section. Open **Degree Progress** to compare completed, enrolled and planned credits with the remaining requirements.
+
+> **Upload previews.** **Upload course list** in Explore courses and **Upload academic records** in Degree Progress explain proposed imports. Both buttons open a description only. They do not read files, upload documents or change your data.
